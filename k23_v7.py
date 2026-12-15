@@ -20,8 +20,18 @@ import tuong_quan as T
 # ⚙️ 13/09 Kevin chốt: "thuần scalping với QML, chỉ quét từ khung D xuống".
 # Cụm GỒNG của b5.1 (4x · 6x) — nằm TRONG dải vận hành nên xài được.
 # (Cụm 1d/2d/3d/1w là công tắc của hệ SWING, cách mô hình H1 tới 24x-168x.)
-CUM_CONG_TAC = ("1h", "4h", "1d")
-KHUNG_MH     = ("1d", "12h", "8h", "6h", "4h", "3h", "2h", "1h", "30m", "15m", "5m")   # DẢI ĐI SĂN MÔ HÌNH — ĐẦY ĐỦ (Kevin chốt 18/09)
+# ⭐ 24/10 (CODE ĐI ⑱) — Kevin chốt 23/10 CHỌI #3: CÔNG TẮC = cụm 1D → 1M (b7 2:42:56 · b9 1:00),
+#   cụm 1H·4H·1D (Kevin 13/09, cụm gồng b5.1) nay là ĐỒNG THUẬN tầng ③ — hành động 07/10 · 09/10
+#   (ngược pha → CẨN TRỌNG ngay) giữ nguyên, chỉ đổi chỗ xếp (chốt 3b).
+CUM_CONG_TAC   = ("1d", "2d", "3d", "1w", "1M")
+CUM_DONG_THUAN = ("1h", "4h", "1d")
+# ⭐ 30/10 ㊴ (Kevin chốt · CODE ĐI) — DẢI BÁO MÔ HÌNH = 15M → 1D, thay dải M5·M15·H1·H4·H6 của 29/10 (㊳ B2).
+#   Kevin: lỡ kèo BTC 2H 30/10 *"do bạn thiếu linh hoạt"* · *"bot dò tất cả các khung từ h1 trở lên có mô hình thì phải
+#   báo, tự xét đa khung thời gian"* · *"m15 m30 thì vẫn xét được"* · *"tới 1 d thôi"*. Mỗi mô hình đọc cụm của CHÍNH
+#   khung đó (`CUM_THEO_KHUNG`). M5 không báo — làm cò / khung vào cho M15.
+KHUNG_MH     = ("1d", "12h", "8h", "6h", "4h", "3h", "2h", "1h", "30m", "15m")
+# 🟢 LỆNH (có entry · SL) chỉ ở 6H·4H·1H·15M — Kevin chốt 29/10 (4)(7); 30/10 ㊴ mở dải BÁO 💎, chưa mở dải lệnh.
+KHUNG_LENH   = ("6h", "4h", "1h", "15m")
 
 # ⭐ 26/09 — BA TẦNG KHUNG, mỗi tầng MỘT nhiệm vụ. Kevin chốt (ghi tay lên sơ đồ):
 #   "trên h8 khung lớn xác định LỰC MUA, LỰC BÁN · từ h6 đến h1 là SOI MÔ HÌNH ·
@@ -36,7 +46,7 @@ KHUNG_MH     = ("1d", "12h", "8h", "6h", "4h", "3h", "2h", "1h", "30m", "15m", "
 #    ⚠️ Việc này ĐẢO memory cũ "hệ ngắn hạn — bỏ Tuần" (M5 và Tuần tách biệt, b13/b10).
 #    Kevin chốt lại 27/09: Tuần chỉ nằm ở TẦNG ĐỌC LỰC, KHÔNG lôi vào tầng entry.
 KHUNG_LUC    = ("1w", "5d", "3d", "2d", "1d", "12h", "8h")   # ① trên h8 — đọc LỰC
-KHUNG_MO_HINH= ("6h", "4h", "3h", "2h", "1h")             # ② h6→h1 — SOI MÔ HÌNH
+KHUNG_MO_HINH= ("6h", "4h", "1h")                         # ② h6→h1 — SOI MÔ HÌNH (29/10 bỏ 3h·2h: ngoài dải ㊳ B2)
 KHUNG_ENTRY  = ("15m", "5m")                              # ③ ENTRY VÔ LỆNH
 #   b25 0:53:41 thầy nói "nếu CHẲNG HẠN anh em phải đi làm 8 tiếng thì nhất quán ĐÂU ĐÓ
 #   TỪ H1, H2, H3, H4" — đó là VÍ DỤ cho một hoàn cảnh, KHÔNG phải luật cứng. Dải đầy đủ
@@ -53,7 +63,7 @@ KHUNG_ENTRY  = ("15m", "5m")                              # ③ ENTRY VÔ LỆNH
 #   khiến mình bị vô định, KHÔNG THỂ NÀO LÊN ĐƯỢC KỊCH BẢN."
 # Bản cũ ("15m","30m","1h","2h","4h") là note 70 chốt #8 (Kevin 13/09) — ngược thầy.
 # ⚠️ Đừng lẫn với CUM_CONG_TAC: H1·H2·H3·H4 là SÁT SƯỜN (1.5–2×, vùng tịnh tiến),
-#   còn cụm CHI PHỐI phải cách 3–6× (note 34, b5.1) — đó là H1·H4·1D ở trên.
+#   còn cụm CHI PHỐI phải cách 3–6× (note 34, b5.1) — đó là CUM_DONG_THUAN H1·H4·1D ở trên.
 CHAM_T, CHAM_D = 70.0, 30.0                 # b7 31:41
 # ⚠️ BỎ 09/09 — hai ngưỡng dốc≥2.0 / nở≥3.0 là MÌNH TỰ BỊA, không nguồn, mà giết
 #    25.5% số giờ (đo 90 ngày BTC: 555/2179). Phễu ra 2 mô hình / 2179 giờ trong khi
@@ -118,7 +128,16 @@ MO_RONG_TOI_THIEU = 0.0     # GỠ 12/09 — thay bằng HO_SIDEWAY trong la_sid
 #      <70%: thắng 64% · 70-100%: 62% · 100-140%: 57% · >140%: 45% (ngược > thuận)
 #    Dốc đi một chiều qua 4 ô nên đáng tin hơn bất kỳ ô lẻ nào.
 VOL_TRAN = 140.0
-QT_T,   QT_D   = 80.0, 20.0                 # b4 GĐ2 -> bậc 1
+QT_T,   QT_D   = 75.0, 25.0                 # b4 GĐ2 -> bậc 1 · ⭐ 09/11 Kevin chốt 80/20 nới ±5% (thuyết tương đối) → 75/25 + cờ sát mép
+QT_MEP_T, QT_MEP_D = 80.0, 20.0             # ⭐ 09/11 — mốc gốc thầy (b20 1:06:45): 75–80 / 20–25 = có quán tính nhưng SÁT MÉP (gắn cờ, không chặn)
+LP_HOI_NOI     = 55.0   # % ⭐ 09/11 Kevin chốt B: mốc điều chỉnh 50% của "lực phía trước" (b8 2:17) nới ±5% · 50–55 = sát mép
+
+
+def quan_tinh_mep(rsi_cuc, chieu):
+    """⭐ 09/11 — có quán tính theo mốc nới 75/25 nhưng chưa tới mốc gốc 80/20 của thầy → cờ sát mép (Kevin chốt 09/11, note 52)."""
+    if rsi_cuc is None or chieu is None:
+        return False
+    return (QT_T <= rsi_cuc < QT_MEP_T) if chieu == 1 else (QT_MEP_D < rsi_cuc <= QT_D)
 HOI_TOI_DA     = 50.0   # % — b8 18:12 "không điều chỉnh quá 50% con sóng trước đó" (CHỈ cho TH1)
 
 
@@ -142,6 +161,11 @@ HOI_TOI_DA     = 50.0   # % — b8 18:12 "không điều chỉnh quá 50% con s�
 # ⚙️ HAI BIẾN KEVIN TỰ TINH CHỈNH — Kevin 12/09: "để đó thành biến số để mình tinh chỉnh"
 NEN_TOI_THIEU = 28          # TRỤC X — Kevin chỉnh tay trên panel 13/09
 BIEN_RSI_TOI_THIEU = 24.0   # TRỤC Y — biên RSI (điểm = %) — Kevin 13/09
+# ⭐ 27/10 — TRỤC Y > 20 (bề rộng dải 40–60) cũng chính là luật thầy "mô hình lưng chừng": cung biên ≥ 24
+#   không thể nằm trọn trong 40–60. b6 1:46:48 *"nếu một mô hình nào hoàn toàn nằm trong vùng 40 60 thì là
+#   xấu. Không vào"* · b4 2:19:43 · b13 2:28:10 · b42 0:38:48. Đo 27/10: 0/704 cung (12 coin · 1H+4H) nằm trọn
+#   40–60. Kevin 27/10 chọn GIỮ, không thêm cổng theo mức cắt (mức cắt hai đầu trong 40–60 = 21–25% cung,
+#   ~6/10 trong đó RSI đã chạm 70/30). Hạ Y xuống ≤ 20 là mất luật này — kiem_chung mục A canh.
 NGAY_TOI_THIEU = 4.0        # chỉ để ghi chú, KHÔNG còn dùng để tính
 # ĐỘ BO phải THẬT — Kevin 12/09: "3 cái dây dính chụm lại đi ngang bằng vầy cũng tính à".
 # Mỗi NHÁNH phải dịch tối thiểu ngần này điểm. Nhánh dịch 0.2 điểm không phải một nhánh,
@@ -296,70 +320,78 @@ NHAN_XUNG_LUC = {
 }
 
 
-def tam_nghi(f, s_, r, c, gio_moi_nen=4.0, i=None, bars=None):
-    """LỰC MUA TẠM NGHỈ — Kevin chốt 12/09 (vẽ tay trên LINK H8):
+def tam_nghi(f, s_, r, c, gio_moi_nen=4.0, i=None, bars=None, chieu=1):
+    """LỰC MUA TẠM NGHỈ (chieu=+1) · LỰC BÁN TẠM NGHỈ (chieu=-1) — Kevin chốt 12/09 (vẽ tay LINK H8):
        "RSI cắt xuống mà GIÁ KHÔNG GIẢM, SAU CÁI NÀY mới gọi là lực mua tạm nghỉ."
-       "Cái này" = MỘT VÒNG CUNG ∪ ĐÃ HOÀN TẤT — con sóng mua đẩy RSI lên vùng cao.
+       "Cái này" = MỘT VÒNG CUNG ĐÃ HOÀN TẤT — con sóng đẩy RSI đi.
 
-    Ba vế:
+    Bốn vế (chieu=+1; chieu=-1 đối xứng):
       1. TRƯỚC ĐÓ có một VÒNG CUNG ∪ (chuẩn bị TĂNG) đã xong  — mô hình rõ ràng
       2. SAU nó, EMA9 CẮT XUỐNG dưới WMA45                     — "RSI cắt xuống"
-      3. GIÁ KHÔNG GIẢM so với lúc cung đó đóng                — "giá không giảm"
-    Đủ ba = lực mua đang NGHỈ, KHÔNG phải đảo chiều -> CẤM SHORT.
+      3. GIÁ KHÔNG GIẢM — cấu trúc tăng còn giữ (cau_truc_gia)  — "giá không giảm"
+      4. RSI KHÔNG thủng 40 từ lúc cung đóng tới nay (LUÔN — cả trong B lẫn sau C)
+         Kevin 15/10 *"rsi mà thủng 40 là có thằng nó bán thật chứ tạm nghỉ gì nữa"* · đổi mốc 50 → 40
+         ngày 23/10 (CHỌI #10) · b42 0:06:28. Phía giảm: RSI không vượt 60 — b18 1:27:08 (chốt 23/10).
+    Đủ bốn = lực đang NGHỈ, KHÔNG phải đảo chiều -> CẤM đánh ngược.
 
+    ⚠️ SỬA 24/10 (CODE ĐI ⑳) — thêm vế 4 · thêm `chieu`: bản cũ chỉ đọc cung ∪ nên mô hình GIẢM
+       cũng bị hỏi "lực MUA tạm nghỉ" (Qm gọi cho cả hai chiều).
     ⚠️ Bản trước mình bắt "RSI phải đi từ <=30 lên >=70" — ca Kevin vẽ chỉ xuất phát
        từ ~42 nên trượt. Mô hình rõ ràng là VÒNG CUNG, không phải quãng RSI thô.
     """
     i = (len(f) - 1) if i is None else i
+    ten_c = "∪" if chieu == 1 else "∩"
     ds = [m for m in vong_cung(f, s_, gio_moi_nen, r)
-          if m["chuan_bi"] == 1 and m["i_cuoi"] <= i]
+          if m["chuan_bi"] == chieu and m["i_cuoi"] <= i]
     if not ds:
-        return False, "chưa có vòng cung ∪ nào hoàn tất trước đó"
+        return False, f"chưa có vòng cung {ten_c} nào hoàn tất trước đó"
     mh = ds[-1]
     z = mh["i_cuoi"]
-    cat_xuong = [k for k, _ in K._cac_diem_cat(f, s_)
-                 if k > z and k <= i and f[k] is not None and s_[k] is not None
-                 and f[k] < s_[k]]
-    if not cat_xuong:
-        if f[i] is not None and s_[i] is not None and f[i] < s_[i]:
-            cat_xuong = [i]
+    nguoc = (lambda k: f[k] < s_[k]) if chieu == 1 else (lambda k: f[k] > s_[k])
+    cat_nguoc = [k for k, _ in K._cac_diem_cat(f, s_)
+                 if k > z and k <= i and f[k] is not None and s_[k] is not None and nguoc(k)]
+    if not cat_nguoc:
+        if f[i] is not None and s_[i] is not None and nguoc(i):
+            cat_nguoc = [i]
         else:
-            return False, (f"vòng cung ∪ xong {i - z} nến trước, nhưng RSI CHƯA cắt xuống "
-                           f"(EMA9 {f[i]:.1f} vẫn trên WMA45 {s_[i]:.1f})")
-    k0 = cat_xuong[0]
-    # ⭐ VẾ 3 — SỬA 26/09. Kevin: "tính theo VÙNG đi chứ đừng tính ĐIỂM".
-    #   Bản cũ so HAI MÚT: `c[i] < c[z]` — giá lúc này với giá lúc cung đóng.
-    #   Một cây râu ở đầu hoặc cuối là lệch, và giá ngoi lên tụt xuống trong đoạn
-    #   thì không thấy. Nay đọc VÙNG: cấu trúc giá còn GIỮ hay đã PHÁ (b8 1:24:23,
-    #   b26 0:05:36 "đáy sau cao hơn đáy trước").
-    #   THỨ TỰ: cau_truc_gia() là THƯỚC CHÍNH. Nó trả True (còn giữ) / False (đã phá)
-    #   / None (chưa đủ sóng để đọc). CHỈ khi None mới rơi xuống thước dự phòng —
-    #   trả True mà vẫn chạy dự phòng thì dự phòng chặn hết (lỗi 26/09, 7/8 ca).
+            return False, (f"vòng cung {ten_c} xong {i - z} nến trước, nhưng RSI CHƯA cắt "
+                           f"{'xuống' if chieu == 1 else 'lên'} (EMA9 {f[i]:.1f} · WMA45 {s_[i]:.1f})")
+    # vế 4 — mốc RSI, LUÔN "cả trong B lẫn sau C": đo TỪ ĐỈNH RSI của sóng sau cung (đầu nhịp điều
+    #   chỉnh), không từ lúc cung đóng — lúc cung ∪ đóng RSI còn đang ngoi lên từ vùng thấp (đo 24/10:
+    #   232/438 ca "thủng 40" nằm ở đoạn đó, chưa phải điều chỉnh). b42 0:06:17 "trong quá trình điều chỉnh".
+    k0 = cat_nguoc[0]
+    js = [j for j in range(z, k0 + 1) if r[j] is not None]
+    j_cuc = (max if chieu == 1 else min)(js, key=lambda j: r[j]) if js else z
+    doan_r = [x for x in r[j_cuc:i + 1] if x is not None]
+    if doan_r:
+        cuc = min(doan_r) if chieu == 1 else max(doan_r)
+        if (cuc < TAM_SAN) if chieu == 1 else (cuc > 100.0 - TAM_SAN):
+            return False, (f"RSI đã {'thủng 40' if chieu == 1 else 'vượt 60'} ({cuc:.1f}) sau khi cung {ten_c} đóng"
+                           f" — lực {'bán' if chieu == 1 else 'mua'} THẬT đã vào, không gọi tạm nghỉ (Kevin 15/10 · "
+                           + ("b42 0:06:28)" if chieu == 1 else "b18 1:27:16)"))
+    # vế 3 — giá: cấu trúc còn GIỮ hay đã PHÁ (b8 1:24:23 · b26 0:05:36). Thước chính là
+    #   cau_truc_gia(); CHỈ khi nó trả None mới rơi xuống thước dự phòng đọc VÙNG (không đọc điểm).
     _vung_ly_do = None
     _giu = None
     if bars is not None and len(bars) > z + 2:
         try:
-            _giu, _moc = cau_truc_gia(bars[:i + 1], 1)
+            _giu, _moc = cau_truc_gia(bars[:i + 1], chieu)
         except Exception:
             _giu = None
     if _giu is False:
-        _vung_ly_do = (f"cấu trúc giá ĐÃ PHÁ — đáy sóng gần nhất thấp hơn "
-                       f"đáy trước (b8 1:24:23 · b26 0:05:36)")
+        _vung_ly_do = (f"cấu trúc {'tăng' if chieu == 1 else 'giảm'} ĐÃ PHÁ (b8 1:24:23 · b26 0:05:36)")
     elif _giu is None:
-        # chưa đọc được cấu trúc -> thước dự phòng, vẫn đọc VÙNG chứ không đọc
-        # điểm: lấy đáy THẤP NHẤT của cả đoạn, không phải riêng nến cuối.
-        _day_vung = min(x for x in c[z:i + 1] if x is not None)
-        if _day_vung < c[z]:
-            _vung_ly_do = (f"chưa đọc được cấu trúc, và đáy vùng "
-                           f"{100*(_day_vung-c[z])/c[z]:+.2f}% dưới mốc cung ∪ đóng")
+        _cuc_vung = (min if chieu == 1 else max)(x for x in c[z:i + 1] if x is not None)
+        if (_cuc_vung < c[z]) if chieu == 1 else (_cuc_vung > c[z]):
+            _vung_ly_do = (f"chưa đọc được cấu trúc, và {'đáy' if chieu == 1 else 'đỉnh'} vùng "
+                           f"{100*(_cuc_vung-c[z])/c[z]:+.2f}% so với mốc cung {ten_c} đóng")
     if _vung_ly_do:
-        return False, (f"RSI đã cắt xuống, nhưng {_vung_ly_do} — "
+        return False, (f"RSI đã cắt {'xuống' if chieu == 1 else 'lên'}, nhưng {_vung_ly_do} — "
                        f"đây là ĐIỀU CHỈNH THẬT, không phải tạm nghỉ")
-    return True, (f"LỰC MUA TẠM NGHỈ — vòng cung ∪ {mh['dai']} nến đóng trước đó "
-                  f"(mức {mh['muc_dau']}→{mh['muc_cuoi']}), "
-                  f"RSI đã cắt xuống, nhưng giá GIỮ ĐƯỢC VÙNG (đáy vùng "
-                  f"{100*(min(x for x in c[z:i+1] if x is not None)-c[z])/c[z]:+.2f}%) "
-                  f"→ CẤM SHORT")
+    return True, (f"LỰC {'MUA' if chieu == 1 else 'BÁN'} TẠM NGHỈ — vòng cung {ten_c} {mh['dai']} nến đóng trước đó "
+                  f"(mức {mh['muc_dau']}→{mh['muc_cuoi']}), RSI đã cắt {'xuống' if chieu == 1 else 'lên'} nhưng "
+                  f"{'còn ≥ 40' if chieu == 1 else 'còn ≤ 60'} và giá GIỮ ĐƯỢC VÙNG "
+                  f"→ CẤM {'SHORT' if chieu == 1 else 'LONG'}")
 
 
 def ba_duong_trong_dai(r, f, s_, i):
@@ -461,15 +493,18 @@ def neo_cu_a(f, s_, highs, lows, mh):
     return highs[i_hi], lows[i_lo], -1, i_mo_A
 
 
-# ⭐⭐ ĐIỂM VÀO LÀ MỘT **VÙNG** — Kevin chốt 22/09: "từ 0.5 đến 0.618", SL 0.7.
+# ⭐⭐ ĐIỂM VÀO LÀ MỘT **VÙNG** — 🔧 Kevin đổi 23/10 (CHỌI #14): vùng = đoạn HỒI ≤ 0.5, vào ở HT khung nhỏ.
+#   b9 2:56:51 *"dưới Fibo 0.5 thì là yếu rồi"* · b2 1:42:39. Thay chốt 22/09 "0.5 → 0.618" (CODE ĐI ⑰ 24/10).
+#   Mép trên = đỉnh A (không chờ giá phải hồi tới 0.5) · mép dưới = 0.5 · thủng 0.7 = HỎNG giữ nguyên.
 # Thầy b48 0:46:01: "anh LUÔN LUÔN vào theo MỘT VÙNG chứ KHÔNG BAO GIỜ vào theo
 # MỘT ĐIỂM" · b48 1:00:47: "vào khoảng HAI BA LỆNH" trong vùng đó.
-VAO_TU  = 0.5      # mép TRÊN vùng vào — bắt đầu được vào
-VAO_DEN = 0.618    # mép DƯỚI vùng vào — vào nốt ("0.62" Kevin nói = 0.618 fibo chuẩn)
+VAO_TU  = 0.0      # mép TRÊN vùng vào = đỉnh cú A — hồi bao nhiêu cũng được vào, miễn ≤ 0.5
+VAO_DEN = 0.5      # mép DƯỚI vùng vào — hồi sâu hơn 0.5 là "sóng đã yếu", không vào
 HONG    = 0.7      # thủng là kèo HỎNG (b2 1:42:39 · b10 2:41) — SL nằm ở đây
 
 def fibo_cu_a(dau_A, dinh_A):
-    """Trả BA mốc (f05, f618, f07) — vùng vào là KHOẢNG [f05, f618]."""
+    """Trả BA mốc (f05, f618, f07) = (mép TRÊN vùng vào · mép DƯỚI vùng vào · mốc HỎNG 0.7).
+    Tên f05/f618 giữ cho khớp Pine (mhF05/mhF618) — từ 24/10 mép trên = đỉnh A, mép dưới = 0.5."""
     _r = dau_A - dinh_A
     return (dinh_A + _r * VAO_TU,
             dinh_A + _r * VAO_DEN,
@@ -652,10 +687,18 @@ def day_dinh_song(bars, chieu, rsi_len=14):
     # b4  0:42:21 — "cái đoạn này nó cắt xuống NÓ KHÔNG THỂ HIỆN ĐIỀU GÌ đâu, đôi khi
     #                nó chỉ là ĐOẠN NHIỄU thôi"
     # Ngưỡng "một hai cây nến" là CHỮ CỦA THẦY, không phải số mình đặt.
+    # ⚠️ SỬA 24/10 (Kevin CODE ĐI ㉗) — bản cũ bỏ cú cắt THỨ HAI mà giữ cú thứ nhất, nên con
+    #   sóng bị chẻ làm HAI sóng cùng loại (đo 23/10: 8.7% cặp sóng · 31/35 chuỗi). Ca XAUT 1D:
+    #   cú cắt nhiễu 17/06 tách sóng giảm, quán tính RSI 19.7 nằm ở nửa trước bị bỏ sót.
+    #   Nay bỏ CẢ HAI cú của cặp nhiễu -> sóng trước chạy tiếp thật.
     sach = [bien[0]]
     for x in bien[1:]:
         if x - sach[-1] <= 2 and x != bien[-1]:
-            continue                      # nuốt cú cắt nhiễu, kéo dài sóng trước
+            if len(sach) > 1:
+                sach.pop()                # bỏ cả cặp cắt-rồi-cắt-lại, sóng trước chạy tiếp
+            else:
+                sach[0] = x               # cặp nhiễu ngay đầu chuỗi: sóng đầu bắt đầu từ cú sau
+            continue
         sach.append(x)
     bien = sach
 
@@ -673,30 +716,40 @@ def day_dinh_song(bars, chieu, rsi_len=14):
 
 
 def cau_truc_gia(bars, chieu, rsi_len=14):
-    """CẤU TRÚC GIÁ — đỉnh sau cao hơn đỉnh trước, đáy sau cao hơn đáy trước.
+    """CẤU TRÚC GIÁ chiều `chieu` CÒN GIỮ KHÔNG — một thước DUY NHẤT với hàm pha (Kevin chốt 24/10 #3).
 
     b26 0:05:36  "phải thấy những CẤU TRÚC TĂNG rõ ràng: các ĐỈNH SAU CAO HƠN ĐỈNH TRƯỚC,
                   ĐÁY SAU CAO HƠN ĐÁY TRƯỚC"
     b11 0:28:04  "khung nhỏ có DẤU HIỆU DỪNG giảm và nó có ĐỈNH ĐÁY CAO DẦN"
     b17 2:07:20  ngược lại: "KHÁNG CỰ vẫn THẤP DẦN thì LỰC MUA CHƯA CÓ"
+    b3  1:22:29  cấu trúc = đỉnh so đỉnh, đáy so đáy · b3 1:23:55 phá đáy gần nhất = mất hiệu lực
 
-    ⚠️ SỬA 17/09 — bản cũ đọc bằng **pivot 3 nến** (`xs[i] == min(w)`), tức bắt cả RÂU
-    NHỌN làm đỉnh đáy. b26 0:10:52 nói thẳng **râu KHÔNG phải đáy**. Nay đọc trên
-    `day_dinh_song()` — đỉnh đáy **ứng một con sóng** của chính khung đó.
+    ⚠️ Đỉnh đáy ứng MỘT con sóng (b26 0:10:52 "râu KHÔNG phải đáy") — đọc qua `song_gia()`.
+    ⚠️ Đọc trên ĐỒ THỊ GIÁ, không đọc trên RSI (b12 1:43:00).
+    ⚠️ KHÁC bộ lọc xu hướng HH/HL đã bị BÁC trên engine QM (note 49): ở đây để ĐẶT SL · THOÁT ·
+       DỊCH SL · cửa vào K23, không lọc engine QM.
+    🔧 SỬA 24/10 (CODE ĐI ㉘) — bản cũ so đáy của hai sóng LIỀN NHAU KHÁC LOẠI, nên BTC 4H 23/10 có
+       37% số nến nó báo cùng lúc "tăng giữ" và "giảm giữ". Nay gọi `cau_truc_song()`.
 
-    ⚠️ Đọc trên ĐỒ THỊ GIÁ, không đọc trên RSI (b12 1:43:00: "anh có NỐI ĐỈNH ĐÁY CỦA RSI
-       bao giờ đâu?").
-    ⚠️ KHÁC bộ lọc xu hướng HH/HL đã bị BÁC (note 49): ở đây cấu trúc dùng để ĐẶT SL ·
-       KÍCH HOẠT THOÁT · CHO PHÉP DỊCH SL, không dùng để phán "đang trend".
-
-    Trả (giu, moc) — giu=True nếu đáy/đỉnh SÓNG gần nhất còn cao/thấp dần.
+    Trả (giu, moc):
+      giu  True  cấu trúc chiều này đã có · hoặc xu hướng ngược vừa gãy và A của chiều này đã xong
+           False chiều này vừa mất hiệu lực · hoặc đang là cấu trúc ngược
+           None  chưa rõ (thu hẹp · mở rộng · thiếu sóng · A còn đang chạy)
+      moc  đáy (chiều +1) / đỉnh (−1) gần nhất của cấu trúc = cực trị từ sóng đáy/đỉnh xong gần nhất tới nay
     """
-    ds = day_dinh_song(bars, chieu, rsi_len)
-    if len(ds) < 2:
-        return None, (ds[-1][2] if ds else None)
-    truoc, nay = ds[-2][2], ds[-1][2]
-    giu = (nay > truoc) if chieu == 1 else (nay < truoc)
-    return giu, nay
+    ct = cau_truc_song(bars, rsi_len)
+    x = next((w for w in reversed(song_gia(bars, rsi_len)) if w["xong"] and w["loai"] == -chieu), None)
+    moc = None
+    if x:
+        doan = bars[x["i_dau"]:]
+        moc = min(y[3] for y in doan) if chieu == 1 else max(y[2] for y in doan)
+    if ct["chieu"] == chieu:
+        return True, moc
+    if ct["chieu"] == -chieu or ct["gay"] == chieu:
+        return False, moc
+    if ct["gay"] == -chieu and ct["con"] in (2, 3):
+        return True, moc
+    return None, moc
 
 def fail_quan_tinh(r, i_cuoi, chieu_a, co_quan_tinh, rsi_dinh_cu=None):
     """FAIL QUÁN TÍNH — **HAI CHẾ ĐỘ**, đều của thầy, không cái nào là "MA cắt ngược".
@@ -891,7 +944,7 @@ def cong_vao(bars, chieu_muon=None, rsi_len=14):
     # trung bình chậm… RSI kết thúc quá trình điều chỉnh". Vòng cung ∪/∩ CHÍNH LÀ nhịp
     # điều chỉnh của cú A (xem neo_cu_a), nên cú cắt đóng cung là cú cắt kết thúc điều
     # chỉnh — luôn đúng chiều mô hình (∪: EMA9 dưới WMA45 suốt cung ⇒ đóng bằng cắt LÊN).
-    # Vế hai "giá quay về đỉnh cũ hoặc cao hơn" KHÔNG làm cổng (giá đã rời vùng 0.5–0.618,
+    # Vế hai "giá quay về đỉnh cũ hoặc cao hơn" KHÔNG làm cổng (giá đã rời vùng hồi ≤ 0.5,
     # vào là đuổi) — đã được BÀY ở quan_tinh_manh_yeu() "phá đỉnh cú A = MẠNH" và cảnh báo
     # D4 "qua đỉnh cú A — tìm entry mới". Pine: cXacNhan = mhCo.
     # ⭐ 22/09 — TÍNH TRƯỚC khối fibo, vì nó là MỐC ĐÓNG của nhịp điều chỉnh.
@@ -910,8 +963,8 @@ def cong_vao(bars, chieu_muon=None, rsi_len=14):
     # KHÔNG đụng ngưỡng 0.7 (b2 1:42:39) — chỉ sửa CỬA SỔ ĐO.
     # ⭐ 03/10 H — C = i1 nên cửa sổ này = chính vòng cung; đoạn SAU C do P đo riêng.
     _het = i_cxn + 1
-    # `trong` = giá NẰM TRONG VÙNG [0.5, 0.618]: phải hồi ít nhất 0.5 mới vào,
-    # sâu hơn 0.618 thì hết vùng (chưa hỏng — hỏng là thủng 0.7).
+    # `trong` = giá NẰM TRONG VÙNG [mép trên, mép dưới] = hồi ≤ 0.5 (Kevin đổi 23/10, CHỌI #14):
+    # sâu hơn 0.5 thì hết vùng (chưa hỏng — hỏng là thủng 0.7).
     if f05 is None:
         trong = qua = False
     elif chA == 1:                      # cú A TĂNG -> điều chỉnh đi XUỐNG
@@ -931,6 +984,25 @@ def cong_vao(bars, chieu_muon=None, rsi_len=14):
     thung_sau_c = False
     if f05 is not None and i_cxn is not None and i_cxn + 1 < len(lo):
         thung_sau_c = (min(lo[i_cxn + 1:]) < f70) if chA == 1 else (max(hi[i_cxn + 1:]) > f70)
+
+    # ⭐ 28/10 ㉟ (Kevin chốt CÁCH 2 · CODE ĐI) — MÔ HÌNH HẾT HIỆU LỰC khi khung mô hình đã CẮT NGƯỢC
+    # VÀ BA ĐƯỜNG MỞ RỘNG phía ngược. Thầy b5 0:20:50: "RSI cắt xuống dưới hai đường trung bình… đường
+    # trung bình nhanh cắt xuống dưới đường trung bình chậm và ba đường này mở rộng ra hướng xuống dưới"
+    # = bắt đầu xu hướng giảm = bình xăng chiều kia ĐẦY (b5.1 0:09:20 · 0:21:00). Cú cắt lẻ không mở
+    # rộng vẫn là nhiễu, KHÔNG giết mô hình (b4 0:42:21). Đã xảy ra là hết tới khi có cung mới (ds[-1] đổi).
+    # Ba vế = RSI ngoài hai MA phía ngược · EMA9 phía ngược + dốc ngược · hai MA mở ra — dốc 3 nến và mở
+    # 5 nến lấy đúng `K.huong_pha_tai` (cột trend/pha của bảng), không số mới. Ca BTC 1H 05→06/09/2026.
+    # Pine k23_v3 còn bản đệm `demNen` 10 nến (Kevin 17/09) = LỆCH — chờ Kevin quyết dịch.
+    i_cat_nguoc = None
+    for j in range(i1 + 1, len(r)):
+        if r[j] is None or f[j] is None or s_[j] is None:
+            continue
+        _, _, _mo, _hg = K.huong_pha_tai(f, s_, j)
+        if (_hg == -ch and _mo is not None and _mo > 0
+                and ((r[j] < min(f[j], s_[j])) if ch == 1 else (r[j] > max(f[j], s_[j])))):
+            i_cat_nguoc = j
+            break
+    cat_nguoc = i_cat_nguoc is not None
 
     # ⭐ 14/09 — BẢN CHẤT CỦA A + CỬA ⑤. Cần cú A đầy đủ (có rsi_cuc / cuc_cung)
     # nên gọi cu_a() — nó dùng chung neo_cu_a() với hàm này, không thể lệch cung.
@@ -989,7 +1061,7 @@ def cong_vao(bars, chieu_muon=None, rsi_len=14):
          "cu_a": None if neo is None else (dau_A, dinh_A, chA),
          "ban_chat": bc, "ban_chat_vi": bc_vi, "rsi_cuc_b": cc, "cu_tru_b": ct_b,
          "sat_mep": sat_mep,
-         "gia": now, "c_xac_nhan": cxn, "thung_sau_c": thung_sau_c, "chieu": ch}
+         "gia": now, "c_xac_nhan": cxn, "thung_sau_c": thung_sau_c, "cat_nguoc": cat_nguoc, "chieu": ch}
 
     if chieu_muon is not None and ch != chieu_muon:
         d.update(vao=False, ly_do=f"mô hình {'∪ TĂNG' if ch == 1 else '∩ GIẢM'} NGƯỢC chiều lệnh")
@@ -1013,8 +1085,24 @@ def cong_vao(bars, chieu_muon=None, rsi_len=14):
                  ly_do=(f"🔵 SÓNG MỚI — cú A ngược chiều cung, chưa có sóng "
                         f"{'tăng' if ch == 1 else 'giảm'} để kéo fibo · chờ sóng 1 chạy "
                         f"rồi hồi (b12 1:27:51 · b10 2:40:33)"))
+    elif not qt_a:
+        # ⭐ 29/10 ㊳ B1 (Kevin chốt · CODE ĐI) — *"khi có quán tính tăng thì mới tìm entry theo cú A"*.
+        # Thầy b9 0:32:10: quán tính là *"cái lực bảo chứng"* của sóng. Cú A không chạm 80/20 (hoặc chạm
+        # mà không có độ mượt — `quan_tinh_a`) thì chưa tìm vùng vào. Đo 29/10: 0/60 lần đang vào ở
+        # 6 coin · 1H+4H bị chặn thêm. ⚠️ `quan_tinh_a` vẫn tính đỉnh nhọn một nến (việc ㉑).
+        # Cú A là sóng ĐÃ chạy xong — RSI cực của nó không đổi nữa → ⛔ (chặn hẳn tới cung mới), không ⏳ chờ.
+        # Pine k23_v3 chưa có cổng này = LỆCH tới bước B4.
+        d.update(vao=False,
+                 ly_do=(f"⛔ CÚ A KHÔNG CÓ QUÁN TÍNH — RSI cực cú A {(a_full or {}).get('rsi_cuc')} "
+                        f"{'chưa đóng ≥ 80' if chA == 1 else 'chưa đóng ≤ 20'} · không tìm entry trên mô hình này "
+                        f"(Kevin chốt 29/10 · b9 0:32:10)"))
     elif mh["loai"] == "song":
         d.update(vao=False, ly_do=f"⛔ CUNG SÓNG — giá đã chạy {mh['d_gia']:+.0f}% TRONG hộp · vào là ĐUỔI (b9 22:22)")
+    elif cat_nguoc:
+        d.update(vao=False,
+                 ly_do=(f"⛔ MÔ HÌNH HẾT HIỆU LỰC — đã cắt {'xuống' if ch == 1 else 'lên'} và ba đường mở rộng "
+                        f"{len(c) - 1 - i_cat_nguoc} nến trước · bình xăng chiều {'giảm' if ch == 1 else 'tăng'} "
+                        f"đầy, đừng bắt dao rơi (b5 0:20:50 · Kevin chốt 28/10)"))
     elif qua:
         d.update(vao=False, ly_do="❌ giá đã qua fibo 0.7 — sóng FAIL")
     elif thung_sau_c:
@@ -1028,7 +1116,7 @@ def cong_vao(bars, chieu_muon=None, rsi_len=14):
                         f"(b13 1:51:37 · b43 0:10:33)")
     elif not trong:
         d.update(vao=False,
-                 ly_do=f"⏳ CHỜ giá về VÙNG VÀO {f05:.6g}–{f618:.6g} (fibo 0.5→0.618)")
+                 ly_do=f"⏳ giá ngoài VÙNG VÀO {f05:.6g}–{f618:.6g} (hồi ≤ 0.5) — chờ")
     else:
         _nh = NHAN_BAN_CHAT.get(bc, "")
         _sm = " · ⚠️ sát mép" if sat_mep else ""
@@ -1038,9 +1126,10 @@ def cong_vao(bars, chieu_muon=None, rsi_len=14):
     return d
 
 
-def cong_tac(bang):
-    """Cụm CUM_CONG_TAC (1H·4H·1D — Kevin chốt 13/09, cụm gồng b5.1) đồng pha hay
-    ngược pha. Trả (che_do, chi_tiet).
+def cong_tac(bang, cum=None):
+    """Cụm khung `cum` (mặc định CUM_CONG_TAC = 1D→1M, chốt 23/10) đồng pha hay ngược pha.
+    Gọi với `cum=CUM_DONG_THUAN` để đọc đồng thuận 1H·4H·1D. Trả (che_do, chi_tiet).
+    Khung chưa đủ nến (vd 1M coin mới niêm yết) thì vắng khỏi `bang` — chỉ đếm khung có mặt.
     ⚠️ SỬA 27/09 (B6) — dòng này cũ ghi "Cụm 1D→1M", không khớp hằng số ở dòng 23.
 
     che_do: "KY_VONG+" (đồng thuận TĂNG) · "KY_VONG-" (đồng thuận GIẢM)
@@ -1049,7 +1138,7 @@ def cong_tac(bang):
     `dong_pha = che_do == "KY_VONG"` rồi đưa vào cham_bac() như thể "khung lớn đồng pha
     VỚI mô hình". Sai: khung lớn đồng thuận GIẢM mà mô hình ∪ TĂNG vẫn được tính là
     đồng pha. Nay tách chiều, và dùng dong_pha_voi() để so."""
-    co = [(t, bang[t]["trend"]) for t in CUM_CONG_TAC if t in bang]
+    co = [(t, bang[t]["trend"]) for t in (cum or CUM_CONG_TAC) if t in bang]
     if not co:
         return None, "thiếu khung lớn"
     up = sum(1 for _, d in co if d == 1)
@@ -1068,6 +1157,85 @@ def cong_tac(bang):
     if not up and not dn:
         return "CHUA_RO", f"khung lớn chưa có hướng nào · {ct}"
     return "CAN_TRONG", f"NGƯỢC PHA {up}▲/{dn}▼ · {ct}"
+
+
+# ⭐ 29/10 ㊳ B3 (Kevin chốt (1)(5)(6) · CODE ĐI) — CỤM BỐI CẢNH đọc TRƯỚC để chọn kỳ vọng / cẩn trọng.
+#   Kevin: *"quét đa khung m5 m15 h1 xem đồng thuận hay sideway để xác định bối cảnh và chiến thuật kỳ vọng
+#   hay cẩn trọng, rộng hơn là h4"*. Ba trạng thái (Kevin 28/10): đồng thuận tăng · đồng thuận giảm · ngược
+#   pha = sideway. H4 là NỀN RỘNG: cùng chiều giữ kỳ vọng, ngược thì hạ cẩn trọng (b9 0:36:30). Cụm
+#   CUM_CONG_TAC 1D→1M lùi xuống làm NỀN — chỉ in ở dòng 🧭, không còn là công tắc của khâu ①.
+# ⭐ 30/10 ㊴ (Kevin chốt · CODE ĐI) — CỤM TRƯỢT THEO KHUNG có mô hình, thay cụm cố định M5·M15·H1 + H4 (29/10).
+#   Kevin: *"M30 H2 H6 mở rộng H12"* cho kèo 2H. (dưới · khung · trên · nền rộng) — làm tròn "dưới ≈ K÷4 · K · K×3 ·
+#   nền K×6" về khung có sẵn (b5.2 0:33:20 gấp 3–6 lần): MÌNH ĐẶT, Kevin duyệt 30/10 (không sửa dòng nào). 5M · 15M
+#   và 2H là ví dụ của Kevin. 3H → 8H chỉ 2.67 lần (9H không có), giữ theo bảng đã duyệt.
+CUM_THEO_KHUNG = {
+    "5m":  ("5m", "15m", "1h", "4h"),     # Kevin 29/10 — dùng cho tin 🔵 QML 5M · chart 5M
+    "15m": ("5m", "15m", "1h", "4h"),
+    "30m": ("5m", "30m", "2h", "4h"),
+    "1h":  ("15m", "1h", "3h", "6h"),
+    "2h":  ("30m", "2h", "6h", "12h"),
+    "3h":  ("1h", "3h", "8h", "12h"),
+    "4h":  ("1h", "4h", "12h", "1d"),
+    "6h":  ("2h", "6h", "1d", "2d"),
+    "8h":  ("2h", "8h", "1d", "2d"),
+    "12h": ("3h", "12h", "2d", "3d"),
+    "1d":  ("6h", "1d", "3d", "1w"),
+}
+
+
+def la_phieu(bars, rsi_len=14):
+    """LÁ PHIẾU một khung theo thầy (Kevin chốt 29/10 (6)): RSI *"ở trên hai đường trung bình mà nó đang mở
+    ra như này… một lá phiếu ủng hộ cho xu hướng tăng"* (b5.2 0:40:20), nến ĐÓNG. "Mở ra" đọc đúng ba đường
+    b5 0:20:35 → 0:20:48: RSI ngoài hai MA · EMA9 phía đó dốc cùng chiều · hai MA mở rộng — cùng công thức
+    `K.huong_pha_tai` (dốc 3 nến · mở 5 nến: số cũ của doc_khung, mình đặt). Thay cách cũ EMA9 phía WMA45 +
+    dốc (khớp thầy 70%). Trả +1 / −1 / 0 (0 = chưa bỏ phiếu: RSI kẹt giữa hai MA, MA đang khép, thiếu nến)."""
+    if not bars or len(bars) < 60:
+        return 0
+    c = [x[4] for x in bars]
+    r = K.rsi(c, rsi_len)
+    f, s_ = K._ema(r, 9), K._wma(r, 45)
+    j = len(c) - 1
+    if r[j] is None or f[j] is None or s_[j] is None:
+        return 0
+    _, _, mo, hg = K.huong_pha_tai(f, s_, j)
+    if not hg or mo is None or mo <= 0:
+        return 0
+    if hg == 1 and r[j] > max(f[j], s_[j]):
+        return 1
+    if hg == -1 and r[j] < min(f[j], s_[j]):
+        return -1
+    return 0
+
+
+def ten_cum(tf):
+    """Nhãn cụm của khung `tf` để in, vd 2h → "30M·2H·6H" (không có trong bảng → "")."""
+    c = CUM_THEO_KHUNG.get(tf)
+    return "·".join(t.upper() for t in c[:3]) if c else ""
+
+
+def boi_canh_cum(nen, tf="5m", rsi_len=14):
+    """Cụm bối cảnh của khung `tf` (dưới · tf · trên + nền rộng, `CUM_THEO_KHUNG`) → (che_do, vi), cùng bộ chữ với
+    `cong_tac`: KY_VONG+ / KY_VONG- = cả ba phiếu cùng chiều và nền rộng không ngược · CAN_TRONG = ngược pha / chưa đủ
+    phiếu (sideway) hoặc nền rộng ngược chiều · None = thiếu nến cụm / khung chưa có cụm."""
+    cum = CUM_THEO_KHUNG.get(tf)
+    if not cum:
+        return None, f"{str(tf).upper()} chưa có cụm"
+    ba, nr = cum[:3], cum[3]
+    thieu = [t for t in ba if not nen.get(t)]
+    if thieu:
+        return None, "thiếu nến " + "·".join(t.upper() for t in thieu)
+    mui = lambda d: "▲" if d == 1 else "▼" if d == -1 else "—"
+    phieu = [(t, la_phieu(nen[t], rsi_len)) for t in ba]
+    ct = " ".join(f"{t.upper()}{mui(d)}" for t, d in phieu)
+    h4 = la_phieu(nen[nr], rsi_len) if nen.get(nr) else None
+    h4_txt = f"{nr.upper()}{mui(h4) if h4 is not None else '?'}"
+    vs = {d for _, d in phieu}
+    if vs in ({1}, {-1}):
+        d = vs.pop()
+        if h4 == -d:
+            return "CAN_TRONG", f"đồng thuận {mui(d)} nhưng {h4_txt} ngược · {ct}"
+        return ("KY_VONG+" if d == 1 else "KY_VONG-"), f"đồng thuận {mui(d)} · {ct} · {h4_txt}"
+    return "CAN_TRONG", f"ngược pha / sideway · {ct} · {h4_txt}"
 
 
 def dong_pha_voi(che_do, chieu_mo_hinh):
@@ -1173,6 +1341,607 @@ def cong_tac_ky_vong(nen, tf_lon="1d", rsi_len=14):
     return ("PHONG_THU", 0,
             "SIDEWAY — không bên nào có lực (%s) → ăn ngắn, chốt non, hạ kỳ vọng (b52 0:05:12) · %s"
             % (" · ".join(thieu) or "chưa rõ", nen_ct))
+
+
+# ══════════════════ PHA · SW1 · CHUYỂN PHA · SW2 · TIẾP DIỄN ══════════════════
+# ⭐ 23/10 — Kevin chốt (note 65 "⚙️ Luật hàm XÁC ĐỊNH PHA" · note 52): máy XÁC ĐỊNH pha,
+# mắt duyệt. K = khung mô hình của kèo, L = khung lớn sát sườn của K.
+# Cặp thầy: M15→H1 · H1→H4 · H4→1D (b7 1:09:50). H2→H4 · H3→12H · H6→1D là MÌNH ĐẶT
+# (quy tắc 3–6 lần b5.1 0:33:09), Kevin duyệt 23/10. Khung chưa có cặp -> L = None.
+# ⭐ 29/10 ㊳ B2 — thêm M5 → M15 (3×). ⭐ 30/10 ㊴ — khung mới trong dải: 30M → 2H · 8H → 1D · 12H → 3D · 1D → 3D
+#   (MÌNH ĐẶT = khung "trên" của CUM_THEO_KHUNG; cặp cũ giữ nguyên).
+KHUNG_LON_PHA = {"5m": "15m", "15m": "1h", "30m": "2h", "1h": "4h", "2h": "4h", "3h": "12h", "4h": "1d", "6h": "1d",
+                 "8h": "1d", "12h": "3d", "1d": "3d"}
+NHAN_PHA = {"TIEP_DIEN": "TIẾP DIỄN", "CHUYEN_PHA": "CHUYỂN PHA", "SW1": "SW1 thả trôi",
+            "SW2": "SW2 tranh chấp", "CHUA_RO": "CHƯA RÕ"}
+
+
+def song_gia(bars, rsi_len=14):
+    """ĐỈNH và ĐÁY đúng loại của từng con sóng — b3 1:22:29: cấu trúc tăng là *"các cái đỉnh
+    sau nó cao hơn đỉnh trước và đáy sau nó cao hơn cái đáy trước"*.
+
+    Con sóng lấy y `day_dinh_song()` (giữa hai lần cắt EMA9/WMA45 · b11 1:11:37 · râu không
+    phải đáy b26 0:10:52). Sóng EMA9 TRÊN WMA45 cho ĐỈNH (giá cao nhất), DƯỚI cho ĐÁY.
+    Loại sóng = phía EMA9 của SỐ ĐÔNG nến trong sóng (24/10: đọc nến giữa thì chuỗi cắt
+    4 lần sát nhau đọc sai loại). Hai sóng cùng loại liền nhau là MỘT sóng (b11 1:11:43) → gộp.
+    ⚠️ Không dùng `cau_truc_gia()` để đọc CHIỀU: nó so hai sóng liền nhau khác loại — đo BTC 4H
+       23/10, 37% số nến nó báo cùng lúc "tăng còn giữ" và "giảm còn giữ".
+    Trả list {loai: 1 đỉnh · -1 đáy, gia, i_dau, i_cuoi, rsi_cuc, i_cuc, xong}; phần tử cuối là
+    sóng đang chạy (xong=False). i_cuc = nến RSI cực của sóng.
+    """
+    lo = day_dinh_song(bars, 1, rsi_len)
+    hi = day_dinh_song(bars, -1, rsi_len)
+    if not lo or len(lo) != len(hi):
+        return []
+    r = K.rsi([x[4] for x in bars], rsi_len)
+    f, s_ = K._ema(r, 9), K._wma(r, 45)
+    n = len(bars)
+    ra = []
+    for (i0, i1, g_lo), (_, _, g_hi) in zip(lo, hi):
+        js = [j for j in range(i0, i1 + 1) if r[j] is not None]
+        het = i1 + 1 if i1 == n - 1 else max(i0 + 1, i1)      # cú cắt i1 là nến đầu của sóng SAU
+        ben = [1 if f[j] > s_[j] else -1 for j in range(i0, het) if f[j] is not None and s_[j] is not None]
+        if not js or not ben:
+            continue
+        loai = 1 if sum(ben) > 0 else -1
+        i_cuc = (max if loai == 1 else min)(js, key=lambda j: r[j])
+        x = {"loai": loai, "gia": g_hi if loai == 1 else g_lo, "i_dau": i0, "i_cuoi": i1,
+             "rsi_cuc": round(r[i_cuc], 1), "i_cuc": i_cuc, "xong": i1 < n - 1}
+        if ra and ra[-1]["loai"] == loai:
+            q = ra[-1]
+            q["i_cuoi"], q["xong"] = i1, x["xong"]
+            if (x["gia"] > q["gia"]) if loai == 1 else (x["gia"] < q["gia"]):
+                q["gia"] = x["gia"]
+            if (x["rsi_cuc"] > q["rsi_cuc"]) if loai == 1 else (x["rsi_cuc"] < q["rsi_cuc"]):
+                q["rsi_cuc"], q["i_cuc"] = x["rsi_cuc"], i_cuc
+            continue
+        ra.append(x)
+    return ra
+
+
+def _qua(c, i_tu, muc, ch):
+    """Nến ĐÓNG đầu tiên sau i_tu vượt mốc: ch +1 đóng trên · -1 đóng dưới. None = chưa có."""
+    return next((j for j in range(i_tu + 1, len(c)) if (c[j] > muc if ch == 1 else c[j] < muc)), None)
+
+
+def _doc_ab(bars, xong, ch_moi, a_x):
+    """Sóng A (a_x, đi chiều ch_moi) đã XONG — đọc B và confirm (b3 1:24:10 → 1:25:34).
+    Đầu A = sóng ngược loại ngay trước A · B = phần sau A. Dùng chung cho vế CẤU TRÚC và vế RSI.
+    Trả None nếu thiếu đầu A, hoặc {a_dau, a_cuoi, b_pct, hong, i_cf}:
+      hong  B đóng nến vượt đầu A → chuyển pha chưa thành · i_cf  nến confirm (phá A sau khi B xong)."""
+    c = [x[4] for x in bars]
+    a_dau_x = next((x for x in reversed(xong) if x["loai"] == -a_x["loai"] and x["i_cuoi"] <= a_x["i_dau"]), None)
+    if a_dau_x is None:
+        return None
+    a_dau, a_cuoi, j0 = a_dau_x["gia"], a_x["gia"], a_x["i_cuoi"]
+    sau_a = [x[2] if ch_moi == -1 else x[3] for x in bars[j0 + 1:]]
+    cuc_b = (max(sau_a) if ch_moi == -1 else min(sau_a)) if sau_a else a_cuoi
+    b_x = next((x for x in xong if x["loai"] == -a_x["loai"] and x["i_dau"] >= j0), None)
+    return {"a_dau": a_dau, "a_cuoi": a_cuoi,
+            "b_pct": round(abs(cuc_b - a_cuoi) / abs(a_dau - a_cuoi) * 100, 1) if a_dau != a_cuoi else None,
+            "hong": _qua(c, j0, a_dau, -ch_moi) is not None,
+            "i_cf": _qua(c, b_x["i_cuoi"], a_cuoi, ch_moi) if b_x else None}
+
+
+def _chu_ab(ch_moi, ab):
+    """Câu A/B cho người đọc."""
+    t = lambda ch: "tăng" if ch == 1 else "giảm"
+    if ab["i_cf"] is not None:
+        return (f"giá đóng {'trên đỉnh' if ch_moi == 1 else 'dưới đáy'} A {ab['a_cuoi']:.6g} — CONFIRM xu hướng"
+                f" {t(ch_moi)}, *muộn, SL xa* (b3 1:25:25)")
+    bp = ab["b_pct"]
+    return (f"A {ab['a_dau']:.6g}→{ab['a_cuoi']:.6g} xong, B hồi {bp}% A"
+            + (" ≤ 50% → khả năng 90% đi tiếp chiều " + t(ch_moi) if bp is not None and bp <= 50
+               else " — quá 50%, chưa đủ cửa 90%")
+            + f" · chờ phá {'đỉnh' if ch_moi == 1 else 'đáy'} A {ab['a_cuoi']:.6g} mới confirm")
+
+
+def cau_truc_song(bars, rsi_len=14):
+    """CHIỀU cấu trúc giá của một khung và nó đã MẤT HIỆU LỰC chưa — đọc theo THỨ TỰ THỜI GIAN.
+
+      b3 1:22:29  cấu trúc tăng = đỉnh sau cao hơn đỉnh trước, đáy sau cao hơn đáy trước
+      b3 1:23:55  phá đáy gần nhất -> *"xu hướng tăng trước đó nó đã mất hiệu lực"*
+      b3 1:24:10  *"nhưng chưa phải sự hình thành của xu hướng giảm"*
+      b3 1:25:03  B *"không tăng quá lên 50% của A thì… khả năng 90% nó sẽ tiếp tục nó giảm"*
+      b3 1:25:25  confirm = từ đỉnh B giảm phá đáy sóng A — *"muộn mất rồi và SL nó rất là xa"*
+      b6 1:41:00  xu hướng giảm mất hiệu lực khi đỉnh gần nhất bị phá (mặt kia)
+    A = sóng PHÁ mốc cũ · đầu A = sóng ngược loại ngay trước A · B = phần sau A (`_doc_ab`).
+    "Phá" = GIÁ ĐÓNG NẾN qua mốc (MÌNH ĐẶT: râu chọc qua chưa tính — máy đọc sau nến đóng).
+
+    Trả dict:
+      chieu   +1 tăng · -1 giảm · 0 chưa rõ (thu hẹp · mở rộng · thiếu sóng · chuyển pha chưa thành)
+      gay     None · +1 xu hướng TĂNG mất hiệu lực · -1 xu hướng GIẢM mất hiệu lực
+      con     1 phá mốc gần nhất, A đang chạy · 2 A xong, B hồi · 3 phá đáy/đỉnh A = confirm
+      b_pct   % B hồi so với A · i_su_kien  nến đóng xảy ra sự kiện (phá mốc / confirm)
+      moc_day · moc_dinh   đáy · đỉnh gần nhất đã xong
+      vi      câu giải thích
+    """
+    sw = song_gia(bars, rsi_len)
+    xong = [x for x in sw if x["xong"]]
+    dinh = [x for x in xong if x["loai"] == 1]
+    day = [x for x in xong if x["loai"] == -1]
+    ra = {"chieu": 0, "gay": None, "con": None, "b_pct": None, "i_su_kien": None,
+          "moc_day": day[-1]["gia"] if day else None,
+          "moc_dinh": dinh[-1]["gia"] if dinh else None, "vi": ""}
+    if len(dinh) < 2 or len(day) < 2:
+        ra["vi"] = "chưa đủ hai đỉnh, hai đáy đã xong"
+        return ra
+    c = [x[4] for x in bars]
+    t1, t2 = dinh[-2]["gia"], dinh[-1]["gia"]
+    d1, d2 = day[-2]["gia"], day[-1]["gia"]
+    ten = lambda ch: "tăng" if ch == 1 else "giảm"
+    ct = f"đỉnh {t1:.6g}→{t2:.6g} · đáy {d1:.6g}→{d2:.6g}"
+
+    def chuyen(ch_moi, a_x):
+        """Xu hướng -ch_moi đã gãy bởi sóng A (a_x, đã xong)."""
+        cu_x = next((x for x in reversed(xong) if x["loai"] == a_x["loai"] and x["i_cuoi"] < a_x["i_dau"]), None)
+        ab = _doc_ab(bars, xong, ch_moi, a_x)
+        if ab is None or cu_x is None:
+            ra["vi"] = f"chưa đủ sóng để đọc A · {ct}"
+            return ra
+        if ab["hong"]:
+            ra["vi"] = (f"B đóng nến vượt {'đỉnh' if ch_moi == -1 else 'đáy'} đầu A {ab['a_dau']:.6g} — chuyển pha"
+                        f" chưa thành, chưa rõ chiều · {ct}")
+            return ra
+        ra.update(gay=-ch_moi, con=3 if ab["i_cf"] is not None else 2, b_pct=ab["b_pct"],
+                  i_su_kien=ab["i_cf"] if ab["i_cf"] is not None
+                  else (_qua(c, cu_x["i_cuoi"], cu_x["gia"], ch_moi) or a_x["i_dau"]))
+        ra["vi"] = (f"xu hướng {ten(-ch_moi)} đã mất hiệu lực ({'đáy' if ch_moi == -1 else 'đỉnh'} {cu_x['gia']:.6g}"
+                    f" bị phá) · {_chu_ab(ch_moi, ab)} · {ct}")
+        return ra
+
+    if (t2 > t1 and d2 > d1) or (t2 < t1 and d2 < d1):
+        ch = 1 if t2 > t1 else -1
+        t0 = dinh[-3]["gia"] if len(dinh) >= 3 else None
+        d0 = day[-3]["gia"] if len(day) >= 3 else None
+        # sóng TRƯỚC còn ngược chiều ⇒ cấu trúc mới chưa confirm, đây là A + B của chuyển pha
+        if (t0 is not None and t1 < t0) if ch == 1 else (d0 is not None and d1 > d0):
+            return chuyen(ch, dinh[-1] if ch == 1 else day[-1])
+        moc_x = day[-1] if ch == 1 else dinh[-1]
+        j = _qua(c, moc_x["i_cuoi"], moc_x["gia"], -ch)
+        if j is not None:
+            ra.update(gay=ch, con=1, i_su_kien=j)
+            ra["vi"] = (f"giá đóng {'dưới đáy' if ch == 1 else 'trên đỉnh'} gần nhất {moc_x['gia']:.6g}"
+                        f" — xu hướng {ten(ch)} mất hiệu lực, CHƯA phải xu hướng {ten(-ch)} · A đang chạy · {ct}")
+            return ra
+        ra.update(chieu=ch, vi=f"cấu trúc {ten(ch)} · {ct}")
+        return ra
+    if t2 > t1 and d2 < d1:
+        # đỉnh cao hơn + đáy thấp hơn: sóng XONG sau cùng là sóng A vừa phá
+        a_x = xong[-1]
+        return chuyen(-1 if a_x["loai"] == -1 else 1, a_x)
+    if t2 < t1 and d2 > d1:
+        pha = ("dưới đáy " + f"{d2:.6g}") if _qua(c, day[-1]["i_cuoi"], d2, -1) is not None else (
+              ("trên đỉnh " + f"{t2:.6g}") if _qua(c, dinh[-1]["i_cuoi"], t2, 1) is not None else "")
+        ra["vi"] = (f"cấu trúc THU HẸP (đỉnh thấp dần, đáy cao dần) — chưa có chiều"
+                    + (f" · giá đã đóng {pha}, sóng mới đang chạy" if pha else "") + f" · {ct}")
+        return ra
+    ra["vi"] = f"đỉnh hoặc đáy bằng nhau — chưa rõ chiều · {ct}"
+    return ra
+
+
+def _phia(bars, rsi_len=14):
+    """EMA9 so WMA45 trên RSI ở nến cuối: +1 ▲ · -1 ▼ · 0 bằng nhau · None thiếu nến."""
+    if not bars or len(bars) < 60:
+        return None
+    r = K.rsi([x[4] for x in bars], rsi_len)
+    f, s_ = K._ema(r, 9), K._wma(r, 45)
+    if f[-1] is None or s_[-1] is None:
+        return None
+    return 1 if f[-1] > s_[-1] else (-1 if f[-1] < s_[-1] else 0)
+
+
+def _doc_quan_tinh(sw, r, cung, d):
+    """BỐN GIAI ĐOẠN QUÁN TÍNH trên sóng giá — b4 0:35:42 → 0:46:30 (note 84 §1 · §4g, CODE ĐI 27/10 ㉛ e–h).
+      b4 0:56:30  *"phải xác định được con sóng trước đó nó là lực mua hay lực bán thì mình mới biết
+                  được con sóng tiếp theo nó là điều chỉnh của lực mua hay là gia tăng của lực bán"*
+                  → "sóng trước" = sóng cùng chiều d ĐÃ XONG, không phải sóng đang chạy.
+      GĐ2 0:36:50   sóng đang chạy đã đóng nến ≥ 80 / ≤ 20 = đang có quán tính (h)
+      GĐ3 0:39:58 · 0:59:40   sóng ngược đang chạy, RSI còn ≥ 40 (≤ 60) = tạm nghỉ
+      GĐ4 0:42:56 · 0:44:00   sóng cùng chiều đang chạy = tiếp diễn; về đỉnh cũ = hoàn thành quán tính (e)
+      hết lực 0:46:04   đỉnh mới SAU vòng cung điều chỉnh không tạo nổi quán tính — đọc bằng
+                  `fail_quan_tinh` ① (một luật một bản; vòng cung = GĐ3, cú cắt lẻ là nhiễu 0:42:21) (f)
+    d = 0/None: chỉ đọc GĐ2 của sóng đang chạy. Trả (ly_do, co, qt) — qt: sóng trước có quán tính.
+    """
+    ly, co = [], []
+    chay = sw[-1] if sw and not sw[-1]["xong"] else None
+    ten = lambda ch: "tăng" if ch == 1 else "giảm"
+    qt_chay = bool(chay) and bool(quan_tinh_a(chay["rsi_cuc"], chay["loai"]))
+    if qt_chay:
+        ly.append((f"sóng {ten(chay['loai'])} đang chạy đã có quán tính (RSI đóng nến {chay['rsi_cuc']}) — chỉ"
+                   f" {'mua và chờ mua' if chay['loai'] == 1 else 'bán và chờ bán'}, chưa đánh ngược",
+                   "b4 0:36:50 · 0:54:41"))
+    if not d:
+        return ly, co, False
+    xong = [x for x in sw if x["xong"]]
+    q = next((x for x in reversed(xong) if x["loai"] == d), None)
+    qt = bool(q) and bool(quan_tinh_a(q["rsi_cuc"], d))
+    dinh = "đỉnh" if d == 1 else "đáy"
+    moc = TAM_SAN if d == 1 else 100.0 - TAM_SAN
+    if chay and chay["loai"] == d:                       # GĐ4 — sóng tiếp diễn đang chạy
+        if qt_chay:
+            if qt:
+                ly[-1] = (ly[-1][0] + " · lặp lại bốn giai đoạn", ly[-1][1] + " · 0:44:30")
+        elif qt:
+            ve = (chay["gia"] >= q["gia"]) if d == 1 else (chay["gia"] <= q["gia"])
+            ly.append(((f"đã về {dinh} cũ {q['gia']:.6g} = hoàn thành quán tính của {dinh} cũ (RSI {q['rsi_cuc']})"
+                        f" · RSI {chay['rsi_cuc']} chưa tạo quán tính mới") if ve else
+                       (f"sóng tiếp diễn đang chạy để hoàn thành quán tính của {dinh} cũ (RSI {q['rsi_cuc']}) —"
+                        f" mục tiêu ít nhất {dinh} cũ {q['gia']:.6g}"), "b4 0:42:56 · 0:44:00"))
+        elif q:
+            co.append(f"sóng {ten(d)} trước (RSI {q['rsi_cuc']}) chưa có quán tính — sóng đang chạy chưa có lực"
+                      f" bảo chứng (b4 0:56:30 · b9 1:32:12)"
+                      + (" · downtrend khung lớn khó có quán tính giảm, đừng chờ (b6 0:59:40)" if d == -1 else ""))
+    elif chay:                                           # GĐ3 — sóng điều chỉnh đang chạy
+        if qt:
+            sau = [x for x in r[q["i_cuc"] + 1:] if x is not None]
+            cuc = (min(sau) if d == 1 else max(sau)) if sau else None
+            if cuc is not None and ((cuc < moc) if d == 1 else (cuc > moc)):
+                co.append(f"điều chỉnh đã {'thủng 40' if d == 1 else 'vượt 60'} (RSI {cuc:.1f}) sau quán tính"
+                          f" {ten(d)} (RSI {q['rsi_cuc']}) — lực {'bán' if d == 1 else 'mua'} đã tham gia, không còn"
+                          f" là tạm nghỉ ({'b42 0:06:28' if d == 1 else 'b18 1:27:16'})")
+            else:
+                ly.append((f"sóng {ten(d)} trước có quán tính (RSI {q['rsi_cuc']}), điều chỉnh còn"
+                           f" {'≥ 40' if d == 1 else '≤ 60'} — tạm nghỉ của lực {'mua' if d == 1 else 'bán'}",
+                           ("b42 0:06:28" if d == 1 else "b18 1:27:08") + " · b4 0:59:40"))
+        else:
+            co.append("chưa có quán tính — chưa gọi được là tạm nghỉ (b15 0:59:03)"
+                      + (" · downtrend khung lớn khó có quán tính giảm, đừng chờ (b6 0:59:40)" if d == -1 else ""))
+    # hết lực — vòng cung điều chỉnh ĐẦU TIÊN sau đỉnh quán tính, rồi `fail_quan_tinh` ① trên đoạn sau nó
+    q_qt = next((x for x in reversed(xong) if x["loai"] == d and quan_tinh_a(x["rsi_cuc"], d)), None)
+    m = next((m for m in cung if m["chuan_bi"] == d and m["i_dau"] >= q_qt["i_cuc"]), None) if q_qt else None
+    if m and fail_quan_tinh(r, m["i_cuoi"], d, True, q_qt["rsi_cuc"]):
+        sau = [x for x in r[m["i_cuoi"] + 1:] if x is not None]
+        if not ((min(sau) < moc) if d == 1 else (max(sau) > moc)):    # chế độ ② (thủng 40) = vế RSI của CP
+            co.append(f"{dinh} mới sau vòng cung không tạo nổi quán tính (RSI {max(sau) if d == 1 else min(sau):.1f}"
+                      f" sau {q_qt['rsi_cuc']}) — dấu hiệu hết lực (b4 0:46:04)")
+    return ly, co, qt
+
+
+def xac_dinh_pha(bars_k, bars_l=None, tf_k=None, tf_l=None, rsi_len=14):
+    """PHA của khung K. Thứ tự kiểm SW1 → CHUYỂN PHA → SW2 → TIẾP DIỄN (Kevin chốt 23/10).
+
+      SW1  ba đường trong 40–60 · đỉnh RSI 2 sóng gần nhất ≤ 70, đáy ≥ 30 · 2 sóng đó không có
+           vòng cung — b4 1:05:27 → 1:06:30 · b30 0:02:28 *"trước đó nó có một mô hình rất rõ
+           ràng thì mình không được phép gọi nó là sideway"*
+      CP   cấu trúc K mất hiệu lực (`cau_truc_song` gay) — b3 1:23:55 → 1:25:34 · b9 1:10:47;
+           HOẶC RSI thủng 40 sau quán tính tăng / vượt 60 sau quán tính giảm (`fail_quan_tinh`
+           chế độ ②) — b42 0:06:28 · b18 1:27:16
+      SW2  chiều K ngược phía EMA9/WMA45 của L — b4 1:09:35 · 1:09:49 · b7 2:07:56
+      TD   cấu trúc K đã xác nhận, L không ngược — b3 1:20:45 · b42 0:06:28 · b18 1:27:08
+    MÌNH ĐẶT: "gần nhất" = 2 sóng (thầy: *"đỉnh gần nhất trước đó và đáy gần nhất trước đó"*).
+    Bốn giai đoạn quán tính (lý do + cờ, KHÔNG đổi nhãn) đọc ở `_doc_quan_tinh` — TD, CP ②③, (h) ở SW2/chưa rõ.
+    Chưa cài: nhãn phụ "cuối SW2" + cờ b20 1:11:00 (cần khung dưới K) · loại đỉnh nhọn khỏi quán
+    tính (việc ㉑ — nay vẫn tính một nến đóng ≥ 80, `quan_tinh_a`) · khung dưới báo hết lực sớm (㉛ a d).
+    ⛔ Không lọc engine QM (note 49 · trend-filter vô edge): chỉ chọn công thức K23 + dòng 🧭.
+
+    Trả {pha, chieu, con, K, L, ly_do: [(vế, nguồn)], co: [cờ], ct_k, ct_l, phia_k, phia_l}.
+    con: CHUYỂN PHA = 1/2/3 (hoặc None khi gãy bằng vế RSI) · TIẾP DIỄN = "hồi x%" khi đang điều chỉnh.
+    """
+    ra = {"pha": "CHUA_RO", "chieu": 0, "con": None, "K": tf_k, "L": tf_l,
+          "ly_do": [], "co": [], "ct_k": None, "ct_l": None, "phia_k": None, "phia_l": None}
+    ra["phia_k"] = _phia(bars_k, rsi_len)
+    if ra["phia_k"] is None:
+        ra["ly_do"].append(("khung K thiếu nến", "—"))
+        return ra
+    c = [x[4] for x in bars_k]
+    r = K.rsi(c, rsi_len)
+    f, s_ = K._ema(r, 9), K._wma(r, 45)
+    i = len(c) - 1
+    ct = cau_truc_song(bars_k, rsi_len)
+    ra["ct_k"] = ct
+    ra["phia_l"] = _phia(bars_l, rsi_len)
+    if ra["phia_l"] is not None:
+        ra["ct_l"] = cau_truc_song(bars_l, rsi_len)
+    sw = song_gia(bars_k, rsi_len)
+    cung = vong_cung(f, s_, r=r, c=c)
+    mui = lambda d: "▲" if d == 1 else "▼" if d == -1 else "≈"
+
+    # ① SW1 thả trôi
+    if len(sw) >= 2:
+        j0 = sw[-2]["i_dau"]
+        seg = [x for x in r[j0:i + 1] if x is not None]
+        mh_gan = [m for m in cung if m["i_cuoi"] >= j0]
+        if seg and ba_duong_trong_dai(r, f, s_, i) and max(seg) <= CHAM_T and min(seg) >= CHAM_D and not mh_gan:
+            ra["pha"] = "SW1"
+            ra["ly_do"] += [
+                (f"ba đường trong {DAI_DUOI:.0f}–{DAI_TREN:.0f} (RSI {r[i]:.1f} · EMA9 {f[i]:.1f} · WMA45 {s_[i]:.1f})",
+                 "b4 1:06:30"),
+                (f"2 sóng gần nhất: đỉnh RSI {max(seg):.1f} ≤ 70 · đáy {min(seg):.1f} ≥ 30 — lực mua yếu, lực bán cũng yếu",
+                 "b4 1:05:27"),
+                ("2 sóng gần nhất không có vòng cung", "b30 0:02:28")]
+            return ra
+
+    # ② CHUYỂN PHA — hai vế (Kevin chốt 23/10): CẤU TRÚC gãy HOẶC RSI 40/60 sau quán tính.
+    #    Hai vế nói hai chiều khác nhau thì lấy SỰ KIỆN XẢY RA SAU (mình đặt — chốt 24/10 #1, ca XAUT 1D).
+    #    Vế RSI cũng đọc A → B → confirm như vế cấu trúc (`_doc_ab`); hết hiệu lực khi B vượt đầu A,
+    #    hoặc khi sóng A đã lùi quá 3 sóng gần nhất (A · B · C — MÌNH ĐẶT theo ABC của thầy).
+    d = ct["chieu"]
+    xong = [x for x in sw if x["xong"]]
+    ev_s = ((ct["i_su_kien"] or 0), -ct["gay"]) if ct["gay"] is not None else None
+    # sóng có quán tính gần nhất — đo TỪ NẾN RSI CỰC (điều chỉnh bắt đầu sau đỉnh quán tính, b42 0:06:17)
+    q = next((x for x in reversed(sw) if quan_tinh_a(x["rsi_cuc"], x["loai"])), None)
+    i_r = None
+    if q:
+        moc_r = TAM_SAN if q["loai"] == 1 else 100.0 - TAM_SAN
+        i_r = next((j for j in range(q["i_cuc"] + 1, len(r)) if r[j] is not None
+                    and ((r[j] < moc_r) if q["loai"] == 1 else (r[j] > moc_r))), None)
+    ev_r = con_r = ab_r = None
+    if i_r is not None and (not d or q["loai"] == d):       # chỉ tính khi RSI phá quán tính CỦA chiều đang có
+        ch_r = -q["loai"]
+        k_a = next((k for k, x in enumerate(sw) if x["loai"] == ch_r and x["i_cuoi"] >= i_r), None)
+        if k_a is None or not sw[k_a]["xong"]:
+            ev_r, con_r = (i_r, ch_r), 1                    # sóng A của chiều mới đang chạy
+        elif k_a >= len(sw) - 3:
+            ab_r = _doc_ab(bars_k, xong, ch_r, sw[k_a])
+            if ab_r and not ab_r["hong"]:
+                ev_r, con_r = (i_r, ch_r), (3 if ab_r["i_cf"] is not None else 2)
+    ev = max((e for e in (ev_s, ev_r) if e), default=None)
+    if ev:
+        ch_ev = ev[1]
+        ra.update(pha="CHUYEN_PHA", chieu=ch_ev)
+        theo_ct = ev_s is not None and ev_s[1] == ch_ev
+        if theo_ct:
+            ra["con"] = ct["con"]
+            ra["ly_do"].append((ct["vi"], "b3 1:23:55 → 1:25:34 · b9 1:10:47"))
+        if ev_r is not None and ev_r[1] == ch_ev:
+            ra["ly_do"].append(
+                (f"RSI {'thủng 40' if q['loai'] == 1 else 'vượt 60'} ({r[i_r]:.1f}) sau quán tính"
+                 f" {'tăng' if q['loai'] == 1 else 'giảm'} (RSI {q['rsi_cuc']}) — lực {'bán' if q['loai'] == 1 else 'mua'} đã vào",
+                 "b42 0:06:28" if q["loai"] == 1 else "b18 1:27:16 · b15 0:59:03"))
+            if not theo_ct:
+                ra["con"] = con_r
+                if ab_r:
+                    ra["ly_do"].append((_chu_ab(ch_ev, ab_r), "b3 1:24:10 → 1:25:34"))
+                moc = ct["moc_dinh"] if ch_ev == 1 else ct["moc_day"]
+                if moc is not None and con_r != 3:
+                    ra["co"].append(f"chưa phá {'đỉnh' if ch_ev == 1 else 'đáy'} gần nhất {moc:.6g} — chắc hơn thì"
+                                    f" chờ phá + sóng điều chỉnh (b6 1:41:00)")
+        if ev_s is not None and ev_s[1] != ch_ev:
+            ra["co"].append("vế cấu trúc nói ngược nhưng xảy ra TRƯỚC: " + ct["vi"][:110])
+        elif not theo_ct and ct["vi"]:
+            ra["ly_do"].append((ct["vi"], "b3 1:22:29"))
+        # ㉛ (g) A xong (② B đang chạy · ③ đã confirm) — đọc quán tính của A như TIẾP DIỄN (b4 0:57:30)
+        _ly, _co, _ = _doc_quan_tinh(sw, r, cung, ch_ev if ra["con"] in (2, 3) else None)
+        ra["ly_do"] += _ly
+        ra["co"] += _co
+        return ra
+
+    # ③ SW2 tranh chấp
+    dk = d or ra["phia_k"]
+    if ra["phia_l"] is None:
+        # 01/11 ㊶ — Kevin "đừng có cú L gì nữa": chữ in ra gọi thẳng "khung trên", biến giữ tên cũ
+        ra["co"].append(f"chưa đọc được khung trên {str(tf_l).upper()} (thiếu nến)" if tf_l else
+                        f"chưa đọc được khung trên — {str(tf_k).upper()} chưa ghép khung trên"
+                        if tf_k not in KHUNG_LON_PHA else
+                        f"chưa nạp nến khung trên {KHUNG_LON_PHA[tf_k].upper()}")
+    elif dk and ra["phia_l"] == -dk:
+        ra.update(pha="SW2", chieu=dk)
+        _tk = str(tf_k).upper() if tf_k else "khung này"
+        ra["ly_do"].append((f"{_tk} {mui(dk)} ngược pha khung trên {str(tf_l or '').upper()} {mui(ra['phia_l'])} — lực của "
+                            f"{_tk} không thắng được lực có sẵn ở khung trên", "b4 1:09:35 · b7 2:07:56"))
+        if d:
+            ra["ly_do"].append((ct["vi"], "b3 1:22:29"))
+        ra["ly_do"] += _doc_quan_tinh(sw, r, cung, None)[0]          # (h)
+        return ra
+
+    # ④ TIẾP DIỄN
+    if not d:
+        ra["ly_do"].append((ct["vi"], "b3 1:22:29"))
+        ra["ly_do"] += _doc_quan_tinh(sw, r, cung, None)[0]          # (h) — ca thầy BTC tuần 11/2020
+        return ra
+    ra.update(pha="TIEP_DIEN", chieu=d)
+    ra["ly_do"].append((ct["vi"], "b3 1:22:29"))
+    if ra["phia_l"] is not None:
+        ra["ly_do"].append((f"khung trên {str(tf_l or '').upper()} {mui(ra['phia_l'])} không ngược chiều {mui(d)}",
+                            "b7 1:09:50"))
+    _ly, _co, co_qt = _doc_quan_tinh(sw, r, cung, d)                # ㉛ (e)(f)(h)
+    ra["ly_do"] += _ly
+    ra["co"] += _co
+    if not co_qt:
+        # không quán tính thì mốc 40/60 không đổi nhãn (Kevin chốt 23/10), nhưng vẫn BÀY cho mắt:
+        # lực phía kia đã vào mà cấu trúc chưa phá — đúng ca b6 1:40:30 (nến bơm, 1D chưa phá đỉnh gần nhất)
+        if (r[i] < TAM_SAN) if d == 1 else (r[i] > 100.0 - TAM_SAN):
+            ra["co"].append(f"RSI {r[i]:.1f} {'dưới 40 — lực bán' if d == 1 else 'trên 60 — lực mua'} đã vào, nhưng"
+                            f" cấu trúc {'tăng' if d == 1 else 'giảm'} chưa phá (b18 1:27:16 · b6 1:40:30)")
+    # sóng điều chỉnh đang chạy hồi bao nhiêu % con sóng trước (b3 1:23:03 "không sâu dưới… fibo 0.5")
+    if not sw[-1]["xong"] and sw[-1]["loai"] == -d:
+        dinh_x = next((x for x in reversed(xong) if x["loai"] == d), None)
+        goc_x = next((x for x in reversed(xong) if x["loai"] == -d and dinh_x and x["i_cuoi"] <= dinh_x["i_dau"]), None)
+        if dinh_x and goc_x and dinh_x["gia"] != goc_x["gia"]:
+            sau_d = bars_k[dinh_x["i_cuoi"] + 1:]
+            lui = (dinh_x["gia"] - min(x[3] for x in sau_d)) if d == 1 else (max(x[2] for x in sau_d) - dinh_x["gia"])
+            hoi = round(max(0.0, lui) / abs(dinh_x["gia"] - goc_x["gia"]) * 100, 1)
+            ra["con"] = f"hồi {hoi}%"
+            if hoi > 50:
+                ra["co"].append(f"sóng điều chỉnh đã hồi {hoi}% con sóng trước — quá 50%, tạm nghỉ yếu (b3 1:23:03)")
+    return ra
+
+
+# ⭐ 24/10 (CODE ĐI ㉖-6) — CÒ: Kevin chốt 18/10 "cò = khung liền dưới khung mô hình có XU HƯỚNG RSI
+#   (mô hình H1 → M15; mô hình H4 → H1)". Khung khác Kevin chưa chốt -> không đọc cò (in cờ, không đoán).
+# ⭐ 29/10 ㊳ B2 — Kevin chốt (7) khung liền dưới trong dải: thêm H6 → H1 (H6 ≈ H4) · M15 → M5. M5 không có cò.
+KHUNG_CO = {"6h": "1h", "4h": "1h", "1h": "15m", "15m": "5m"}
+
+
+def xu_huong_rsi(bars, chieu, rsi_len=14):
+    """CÒ — RSI khung này có XU HƯỚNG chiều `chieu` chưa (Kevin chốt 18/10 · b43 0:28:22 → 0:29:56).
+
+    Xu hướng (chiều +1): RSI TRÊN 60 VÀ GIỮ — một cụm nến, không phải một nến (b43 0:23:37 *"chỉ có
+    chết thôi"* · b31 1:29:11 "phải duy trì một cụm cây nến ở trên vùng 60") · hai MA MỞ RỘNG · DỐC lên.
+    Chiều -1 đối xứng (dưới 40). KHÔNG chờ cấu trúc RSI (lên → xuống → lên) — lúc đó đã muộn.
+    Ráp hàm có sẵn, không số mới: `doc_khung` trend (dốc + mở rộng cùng hướng) · pha "mo_ra" ·
+    `cu_tru` (mốc 60/40) với ngưỡng cụm CT_CU_TRU, đo từ lần cắt EMA9/WMA45 gần nhất.
+    Trả (ok, vi) — ok None = thiếu nến.
+    """
+    if not bars or len(bars) < 60:
+        return None, "thiếu nến"
+    c = [x[4] for x in bars]
+    d = K.doc_khung(c, rsi_len)
+    if d is None:
+        return None, "chưa đủ nến cho EMA9/WMA45"
+    r = K.rsi(c, rsi_len)
+    f, s_ = K._ema(r, 9), K._wma(r, 45)
+    cat = [k for k, _ in K._cac_diem_cat(f, s_)]
+    ct = cu_tru(r, cat[-1] if cat else 0, len(r) - 1, chieu)
+    tren = (r[-1] > 100.0 - TAM_SAN) if chieu == 1 else (r[-1] < TAM_SAN)
+    ok = bool(d["trend"] == chieu and d["pha"] == "mo_ra" and tren and ct is not None and ct >= CT_CU_TRU)
+    vi = (f"RSI {r[-1]:.1f} {'trên 60' if chieu == 1 else 'dưới 40'} {'✓' if tren else '✗'} · cư trú {ct}% "
+          f"{'✓' if (ct or 0) >= CT_CU_TRU else '✗'} · EMA9 {d['ema']} {'>' if d['spread'] > 0 else '<'} WMA45 {d['wma']}"
+          f" · {'mở rộng' if d['pha'] == 'mo_ra' else 'khép lại'} · dốc {'lên' if (d['slope'] or 0) > 0 else 'xuống'}")
+    return ok, vi
+
+
+# ⭐ 27/10 (CODE ĐI ㉝) — ⚡ LỰC VÀO. Kevin: *"code thiếu cú A để làm tín hiệu sớm cho biết có cung cầu
+#   tham gia vào thị trường thì lúc đó mới có sóng"* → chốt tin Telegram riêng, ghi rõ CHỜ MÔ HÌNH.
+def luc_vao(bars, rsi_len=14):
+    """⚡ LỰC VÀO — khung này vừa có lực mua/bán THAM GIA = ĐẦU CÚ A (Kevin chốt 27/10 ㉝ · note 77 §8).
+
+    Đủ BA dấu của thầy mới tính — ráp hàm có sẵn, không số mới:
+      ① cú A đang mở: lần EMA9×WMA45 cắt gần nhất cùng chiều, chưa cắt ngược (`K._cac_diem_cat`),
+         sóng giá đang chạy cùng loại (`song_gia`)
+      ② RSI rời 40–60 và GIỮ một cụm, hai MA mở, dốc (`xu_huong_rsi`) — b11 0:36:58 *"RSI nó vẫn nằm
+         ở trong vùng 40 60 thì thể hiện chưa có lực mua tham gia vào"* · b31 1:29:19 *"phải duy trì
+         một cụm cây nến"*
+      ③ giá ĐÓNG qua đỉnh (đáy) sóng cùng loại gần nhất, trong chính cú A — b11 0:33:48 *"có… lực mua
+         tham gia vào thì nó phải phá được cái vùng kháng cự của nó"* (đóng nến như `_qua`)
+    Chỉ BÁO, không vào: *"lúc có quán tính tăng vào thì là muộn rồi"* (b8 2:31:18) → chờ mô hình = quá
+    trình điều chỉnh của cú A (b8 2:17:23). Quán tính 80/20 (`quan_tinh_a`) chỉ in, không chặn.
+    Trả None (chưa đủ dấu / thiếu nến) hoặc {chieu, t_cat, n_nen, rsi, cu_tru, moc, rsi_cuc, quan_tinh, vi}.
+    t_cat = giờ mở nến ĐẦU sóng đang chạy (đã gộp nhiễu theo `song_gia`) — khoá báo MỘT lần mỗi cú A.
+    """
+    if not bars or len(bars) < 60:
+        return None
+    c = [x[4] for x in bars]
+    r = K.rsi(c, rsi_len)
+    f, s_ = K._ema(r, 9), K._wma(r, 45)
+    cat = K._cac_diem_cat(f, s_)
+    if not cat:
+        return None
+    ch = 1 if cat[-1][1] == "len" else -1
+    sw = song_gia(bars, rsi_len)
+    if not sw or sw[-1]["xong"] or sw[-1]["loai"] != ch:
+        return None
+    ok, _ = xu_huong_rsi(bars, ch, rsi_len)
+    if not ok:
+        return None
+    moc_x = next((x for x in reversed(sw[:-1]) if x["loai"] == ch), None)
+    if moc_x is None or _qua(c, sw[-1]["i_dau"] - 1, moc_x["gia"], ch) is None:
+        return None
+    ct = cu_tru(r, cat[-1][0], len(r) - 1, ch)
+    qt = bool(quan_tinh_a(sw[-1]["rsi_cuc"], ch))
+    ten = "đỉnh" if ch == 1 else "đáy"
+    vi = (f"RSI {r[-1]:.1f} giữ {'trên 60' if ch == 1 else 'dưới 40'} (cụm {ct}%) · phá {ten} {moc_x['gia']:.6g}"
+          f" · quán tính {'CÓ' if qt else 'chưa'} (RSI cực {sw[-1]['rsi_cuc']})")
+    return {"chieu": ch, "t_cat": bars[sw[-1]["i_dau"]][0], "n_nen": len(bars) - 1 - sw[-1]["i_dau"],
+            "rsi": round(r[-1], 1), "cu_tru": ct, "moc": moc_x["gia"], "rsi_cuc": sw[-1]["rsi_cuc"],
+            "quan_tinh": qt, "vi": vi}
+
+
+# ⭐ 02/11 ㊸ (Kevin CODE ĐI) — 🧱 KÊNH SIDEWAY: khung dựng kênh → khung liền dưới có sóng đơn trong kênh. b6 0:23:11
+#   *"kênh giá sideway của thằng 1D nó sẽ xuất hiện các con sóng đơn xuống của thằng H4 hoặc thằng H1 bởi vì nó là khung
+#   thời gian lớn hơn liền kề"*. Cặp 4H→1H · 1D→4H mình đề xuất 02/11 (Kevin gửi UNI · AVAX 4H, chưa nói khác).
+KHUNG_KENH = {"4h": "1h", "1d": "4h"}
+
+
+def kenh_sideway(bars, rsi_len=14):
+    """🧱 KÊNH GIÁ SIDEWAY của một khung (Kevin CODE ĐI 02/11 ㊸ · note 29 §2).
+      sideway  bộ ba b23 0:06:19 trên RSI cực của đỉnh và đáy gần nhất (`ban_chat_a`, CHAM_T/CHAM_D)
+      biên     *"hai đỉnh, hai cái điểm là mình nối được một đường thẳng"* — nối hai đỉnh giá gần nhất (`song_gia`) =
+               biên trên, hai đáy = biên dưới, kéo tới nến cuối · *"áng áng ra như vậy thôi"* (b6 0:26:12)
+      bên      sóng đang chạy là sóng ĐỈNH → giá đang ở phía biên trên, canh bán (ch −1) · sóng ĐÁY → biên dưới, canh mua
+    Trả None (thiếu hai đỉnh + hai đáy · không sideway · hai biên cắt nhau) hoặc {ch, tren, duoi, giua, moc_i, sl,
+    rsi_dinh, rsi_day}: tren/duoi/giua = giá ở nến cuối · moc_i = nến cực vừa chạm biên phía `ch` · sl = cực xa hơn
+    trong hai cực dựng biên đó. Giữa kênh = trung bình hai biên — cách đọc của mình cho *"vùng giữa kênh giá"* b7 2:36:00."""
+    sw = song_gia(bars, rsi_len)
+    dinh = [w for w in sw if w["loai"] == 1][-2:]
+    day = [w for w in sw if w["loai"] == -1][-2:]
+    if len(dinh) < 2 or len(day) < 2:
+        return None
+    if ban_chat_a({"rsi_cuc": dinh[-1]["rsi_cuc"], "cuc_cung": day[-1]["rsi_cuc"]}, None)[0] != "SIDEWAY":
+        return None
+    cuc = lambda w: ((max if w["loai"] == 1 else min)(range(w["i_dau"], w["i_cuoi"] + 1),
+                                                       key=lambda j: bars[j][2 if w["loai"] == 1 else 3]))
+    def bien(ws, j):
+        i1, i2 = cuc(ws[0]), cuc(ws[1])
+        return ws[0]["gia"] + (ws[1]["gia"] - ws[0]["gia"]) * (j - i1) / (i2 - i1)
+    n = len(bars) - 1
+    tren, duoi = bien(dinh, n), bien(day, n)
+    if tren <= duoi:
+        return None
+    ch = -1 if sw[-1]["loai"] == 1 else 1
+    ben = dinh if ch == -1 else day
+    return {"ch": ch, "tren": tren, "duoi": duoi, "giua": (tren + duoi) / 2, "moc_i": cuc(ben[-1]),
+            "sl": (max if ch == -1 else min)(w["gia"] for w in ben),
+            "rsi_dinh": dinh[-1]["rsi_cuc"], "rsi_day": day[-1]["rsi_cuc"]}
+
+
+# ⭐ 31/10 ㊵b (Kevin chốt · CODE ĐI) — CÒ ĐƯỜNG QUÁN TÍNH: M5/M15 RSI đóng nến ≥ 75 / ≤ 25. SỐ KEVIN ĐẶT 31/10
+#   (thầy: quán tính 80/20 b4 0:35:42 · lực tham gia 70/30 b7 1:31:41) — note 52.
+CO_T, CO_D = 75.0, 25.0
+
+
+def cu_a_nho(bars, rsi_len=14):
+    """🎯 CÚ A KHUNG CÒ của ĐƯỜNG QUÁN TÍNH (Kevin chốt 31/10 · note 52 bước 1 · 4 · 5 · 6) — đọc trên MỘT khung (M5/M15).
+
+      ① cò      sóng đang chạy (`song_gia`, EMA9 còn phía cú A) có RSI đóng nến ≥ CO_T / ≤ CO_D
+      ④ A xong  sau nến RSI cực, RSI đóng nến về chạm / xuyên dải hai MA — b4 0:39:58 *"RSI cắt xuống dưới hai
+                đường trung bình"* = vào điều chỉnh · Kevin 05/10 *"xuyên dưới dải = đã test"* · cửa ② Kevin 22/09
+                *"RSI cắt lên một đoạn, sau đó về RETEST hai MA"*. Chưa chạm = cú A còn chạy (b8 2:31:18 *"lúc có quán
+                tính tăng vào thì là muộn rồi"*)
+      ⑤ vùng B  fibo trên cú A (`fibo_cu_a`): đầu A = đáy sóng trước · đỉnh A = đỉnh sóng đang chạy. Giá trong vùng
+                ≤ 0.5 do `k23_lenh.ra_lenh` C3b xét (Kevin 23/10)
+      ⑥ fail    sau nến RSI cực: RSI thủng 40 / vượt 60 (`fail_quan_tinh` ② · b42 0:06:28) · sau đỉnh A giá qua 0.7
+                (b10 2:41)
+    EMA9 đã cắt ngược (B sâu thành vòng cung) = không còn là hồi nông của quán tính (b4 0:38:56 *"không điều chỉnh quá
+    sâu"*) — việc của nhánh mô hình 🟢/💎, hàm trả None.
+    Trả None (không cò / thiếu nến) hoặc {buoc: CHAY · B · FAIL, ly_do, chieu, dau, dinh, f05, f618, f70, rsi_cuc, t_A}.
+    """
+    if not bars or len(bars) < 60:
+        return None
+    sw = song_gia(bars, rsi_len)
+    if len(sw) < 2:
+        return None
+    A, truoc = sw[-1], sw[-2]
+    ch = A["loai"]
+    if not ((A["rsi_cuc"] >= CO_T) if ch == 1 else (A["rsi_cuc"] <= CO_D)):
+        return None
+    c, hi, lo = [x[4] for x in bars], [x[2] for x in bars], [x[3] for x in bars]
+    r = K.rsi(c, rsi_len)
+    f, s_ = K._ema(r, 9), K._wma(r, 45)
+    if None in (r[-1], f[-1], s_[-1]) or ((f[-1] < s_[-1]) if ch == 1 else (f[-1] > s_[-1])):
+        return None                          # EMA9 vừa cắt ngược ở nến cuối — hồi đã thành vòng cung
+    js = range(A["i_dau"], len(bars))
+    i_dinh = max(js, key=lambda j: hi[j]) if ch == 1 else min(js, key=lambda j: lo[j])
+    dau = (min(truoc["gia"], min(lo[A["i_dau"]:i_dinh + 1])) if ch == 1
+           else max(truoc["gia"], max(hi[A["i_dau"]:i_dinh + 1])))
+    dinh = hi[i_dinh] if ch == 1 else lo[i_dinh]
+    f05, f618, f70 = fibo_cu_a(dau, dinh)
+    ten = "tăng" if ch == 1 else "giảm"
+    d = {"chieu": ch, "dau": dau, "dinh": dinh, "f05": f05, "f618": f618, "f70": f70,
+         "rsi_cuc": A["rsi_cuc"], "t_A": bars[A["i_dau"]][0], "rsi": round(r[-1], 1)}
+    i_cuc = A["i_cuc"]
+    if fail_quan_tinh(r, i_cuc, ch, True):
+        return dict(d, buoc="FAIL", ly_do=(f"RSI {'thủng 40' if ch == 1 else 'vượt 60'} sau cò (RSI cực {A['rsi_cuc']})"
+                                           f" — lực {'bán' if ch == 1 else 'mua'} đã vào (b42 0:06:28)"))
+    sau = lo[i_dinh + 1:] if ch == 1 else hi[i_dinh + 1:]
+    if sau and ((min(sau) < f70) if ch == 1 else (max(sau) > f70)):
+        return dict(d, buoc="FAIL", ly_do=f"giá qua 0.7 cú A ({f70:.6g}) — sóng đã rất yếu (b10 2:41)")
+    cham = next((j for j in range(i_cuc + 1, len(r)) if None not in (r[j], f[j], s_[j])
+                 and ((r[j] <= max(f[j], s_[j])) if ch == 1 else (r[j] >= min(f[j], s_[j])))), None)
+    if cham is None:
+        return dict(d, buoc="CHAY", ly_do=f"cú A {ten} còn chạy — RSI {r[-1]:.1f} chưa về dải hai MA")
+    return dict(d, buoc="B", ly_do=(f"cú A {ten} xong (RSI cực {A['rsi_cuc']}) · RSI về dải hai MA "
+                                    f"{len(r) - 1 - cham} nến trước"))
+
+
+def chu_pha(p):
+    """Nhãn pha một cụm chữ: 'TIẾP DIỄN ▲' · 'CHUYỂN PHA ▼ ②' · 'SW2 tranh chấp ▲' · 'SW1 thả trôi'."""
+    if not p:
+        return "—"
+    mui = {1: " ▲", -1: " ▼"}.get(p.get("chieu"), "")
+    con = {1: " ①", 2: " ②", 3: " ③"}.get(p.get("con"), "") if p.get("pha") == "CHUYEN_PHA" else ""
+    return NHAN_PHA.get(p.get("pha"), str(p.get("pha"))) + mui + con
 
 
 # ══════════════════ K3+K4 · MÔ HÌNH ĐẸP (bậc 1/2/3 — b8/b38) ══════════════════
@@ -1354,47 +2123,6 @@ def cu_a(closes, highs, lows, rsi_len=14, vols=None):
 
 # ══════════════════ KHUNG NẮM QUYỀN ══════════════════
 # khung NHỎ không bao giờ nắm quyền (b23: M1/M5 chỉ THỂ HIỆN lực, b24: chất xúc tác)
-def khung_quyet_dinh(bang, tf_choi, co_mo_hinh):
-    """⚠️ HÀM ĐA KHUNG — CHỈ BÀY CHO MẮT, KHÔNG NỐI VÀO ĐƯỜNG RA QUYẾT ĐỊNH.
-
-    Kevin chốt 11/09: "máy thì nên 1 khung h1 thôi, đa khung là do mình —
-    ảnh hưởng đến tâm lý". Máy bày 6 khung thì 6 khung nói 6 kiểu, sinh phân vân,
-    phân vân là hỏng kỷ luật. Đọc đa khung là việc của MẮT Kevin.
-    Cổng quyết định của máy nằm ở k23_quet.cong_mo_hinh() — dùng KHUNG_MAY = ("1h",).
-
-    Ai quyết định con sóng — TƯƠNG ĐỐI với khung mình chọn đánh, không phải
-    giải vô địch toàn bảng.
-
-    b10: "nếu em chơi ở khung thời gian nào thì em chỉ cần để ý sự đồng thuận của
-          khung LỚN HƠN LIỀN KỀ và sự ủng hộ của những khung NHỎ HƠN."
-    b24: "mô hình của khung nào thì nó sẽ quyết định xu hướng bằng khung đấy."
-    b3·b20: khung hết lực -> vào sideway -> NHƯỜNG quyền cho khung sát sườn.
-    b23: khung nhỏ chỉ THỂ HIỆN lực, không bao giờ quyết định.
-
-    ⚠️ SỬA 09/09 lần 2. Bản trước vẫn max(manh) rồi tuyên bố "X nắm quyền" —
-       Kevin: "bốc zô đâu là sai". Bốc theo lực không phải luật của thầy.
-    """
-    if tf_choi in co_mo_hinh:
-        return tf_choi, f"{tf_choi.upper()} tự quyết định — chính nó CÓ mô hình (b24)"
-    # khung đó chưa có mô hình -> ai đang cầm? xét SÁT SƯỜN theo b7
-    lan_can = LAN_CAN.get(tf_choi, ())
-    co = [t for t in lan_can if t in co_mo_hinh]
-    if co:
-        t = co[0]
-        return t, (f"{tf_choi.upper()} chưa có mô hình → quyền đang ở {t.upper()} "
-                   f"(sát sườn, b7 tịnh tiến)")
-    l = (bang.get(tf_choi) or {}).get("manh") or 0
-    return None, (f"{tf_choi.upper()} và khung sát sườn ({', '.join(t.upper() for t in lan_can)}) "
-                  f"đều KHÔNG có mô hình → chưa ai cầm quyền, đứng ngoài "
-                  f"(nguyên tắc 1) · lực {tf_choi.upper()} {l:.0f}/100")
-
-
-# b7 tịnh tiến — khung SÁT SƯỜN, xếp theo thứ tự ưu tiên hỏi
-LAN_CAN = {"5m": ("15m", "30m"), "15m": ("30m", "1h"), "30m": ("1h", "2h"),
-           "1h": ("2h", "4h"), "2h": ("4h", "1h"), "3h": ("4h", "2h"),
-           "4h": ("12h", "1d"), "12h": ("1d", "4h"), "1d": ("2d", "12h"),
-           "2d": ("3d", "1d"), "3d": ("1w", "2d"), "1w": ("3d",)}
-KHUNG_KHONG_QUYEN = ("1m", "5m", "15m")
 
 
 
