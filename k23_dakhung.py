@@ -155,10 +155,13 @@ def _wma(xs, n):
     return ra
 
 
-def rsi(closes, n=14):
-    ra = [None] * len(closes)
+def hai_ve(closes, n=14):
+    """Hai vế của RSI: (lực mua, lực bán) — trung bình Wilder mức tăng / mức giảm mỗi nến.
+    b4 1:16:49 "RSI nó là tỷ số giữa lực mua và lực bán": tử số mua, mẫu số bán.
+    Tỉ số không tách được "5 mua 5 bán" với "0 mua 0 bán" (b7 1:39:23) → phải xem độ lớn hai vế."""
+    mua, ban = [None] * len(closes), [None] * len(closes)
     if len(closes) <= n:
-        return ra
+        return mua, ban
     tang = giam = 0.0
     for i in range(1, n + 1):
         d = closes[i] - closes[i - 1]
@@ -166,13 +169,18 @@ def rsi(closes, n=14):
         giam += max(-d, 0.0)
     tang /= n
     giam /= n
-    ra[n] = 100.0 if giam == 0 else 100 - 100 / (1 + tang / giam)
+    mua[n], ban[n] = tang, giam
     for i in range(n + 1, len(closes)):
         d = closes[i] - closes[i - 1]
         tang = (tang * (n - 1) + max(d, 0.0)) / n
         giam = (giam * (n - 1) + max(-d, 0.0)) / n
-        ra[i] = 100.0 if giam == 0 else 100 - 100 / (1 + tang / giam)
-    return ra
+        mua[i], ban[i] = tang, giam
+    return mua, ban
+
+
+def rsi(closes, n=14):
+    mua, ban = hai_ve(closes, n)
+    return [None if t is None else (100.0 if g == 0 else 100 - 100 / (1 + t / g)) for t, g in zip(mua, ban)]
 
 
 # ==================== vòng cung ====================
@@ -280,6 +288,24 @@ def trang_thai_cung(r, f, s):
 
 # ==================== đọc một khung ====================
 
+def huong_pha_tai(f, s, j):
+    """Hai MA TẠI nến j: (spread, dốc 3 nến, mở rộng 5 nến, hướng -1/0/1) — thiếu dữ liệu thì None.
+    MỘT công thức cho cột trend/pha của `doc_khung` (nến cuối) và ㉟ cắt ngược của `cong_vao` (28/10)."""
+    spread = f[j] - s[j]
+    slope = (f[j] - f[j - 3]) / 3.0 if j >= 4 and f[j - 3] is not None else None
+    no_rong = (abs(spread) - abs(f[j - 5] - s[j - 5])          # >0 mở ra, <0 khép lại
+               if j >= 6 and f[j - 5] is not None and s[j - 5] is not None else None)
+    # Hướng: đường nhanh nằm trên hay dưới đường chậm. Dốc phải cùng chiều thì mới
+    # là xu hướng thật (b15: thiếu dốc thì không phải mô hình).
+    huong = 0
+    if slope is not None:
+        if spread > 0 and slope > 0:
+            huong = 1
+        elif spread < 0 and slope < 0:
+            huong = -1
+    return spread, slope, no_rong, huong
+
+
 def doc_khung(closes, rsi_len=14, ema_len=9, wma_len=45):
     """
     Đọc đầy đủ một khung. Trả dict đủ để bày ra bảng — không phán, không lọc.
@@ -292,10 +318,7 @@ def doc_khung(closes, rsi_len=14, ema_len=9, wma_len=45):
     if r_cuoi is None or f[-1] is None or s[-1] is None:
         return None
 
-    spread = f[-1] - s[-1]
-    slope = None
-    if len(f) > 4 and f[-4] is not None:
-        slope = (f[-1] - f[-4]) / 3.0
+    spread, slope, no_rong, huong = huong_pha_tai(f, s, len(f) - 1)
 
     # ĐỘ MẠNH = độ mở rộng hiện tại đứng ở đâu so với chính lịch sử khung này.
     # 100% = rộng nhất từng thấy (thầy: "mở rất là rộng")
@@ -314,11 +337,6 @@ def doc_khung(closes, rsi_len=14, ema_len=9, wma_len=45):
     #   "thu hẹp dần"                -> LỰC BÁN tích lũy tăng dần
     #   cắt vào nhau                 -> xác nhận đảo
     # Thiếu cái này thì máy chỉ biết cung RỘNG bao nhiêu, không biết đang ở NỬA NÀO.
-    no_rong = None
-    if len(f) > 6 and f[-6] is not None and s[-6] is not None:
-        truoc = abs(f[-6] - s[-6])
-        no_rong = abs(spread) - truoc          # >0 mở ra, <0 khép lại
-
     if no_rong is None:
         pha = None
     elif no_rong > 0:
@@ -327,15 +345,6 @@ def doc_khung(closes, rsi_len=14, ema_len=9, wma_len=45):
         pha = "khep_lai"    # lực ngược đang tích lũy
     else:
         pha = "dung"
-
-    # Hướng: đường nhanh nằm trên hay dưới đường chậm. Dốc phải cùng chiều thì mới
-    # là xu hướng thật (b15: thiếu dốc thì không phải mô hình).
-    huong = 0
-    if slope is not None:
-        if spread > 0 and slope > 0:
-            huong = 1
-        elif spread < 0 and slope < 0:
-            huong = -1
 
     return {
         "rsi": round(r_cuoi, 1),
@@ -421,11 +430,12 @@ def xang_chu(x):
 #    Khi tịnh tiến, bộ khung tham chiếu GIỮ NGUYÊN.
 
 # 3-6x: chi phối nhau, cần đồng thuận
+# ⭐ 29/10 (CODE ĐI ㊳ · việc ㊱(6)) — Kevin chốt 28/10 CHỈ BA CỤM: M5·M15·H1 (entry · = k23_v7.CUM_THEO_KHUNG["15m"] — 30/10 cụm trượt theo khung)
+#   · H1·H4·1D (mô hình) · 1D·3D·1W (lực). Bỏ cụm M15·H1·H4 · 1D·3D·5D → 1D·3D·1W. Bảng chỉ bày (doc_cum).
 CUM = {
     "5m":  ["5m", "15m", "1h"],
-    "15m": ["15m", "1h", "4h"],
     "1h":  ["1h", "4h", "1d"],
-    "1d":  ["1d", "3d", "5d"],   # bỏ Tuần (hệ ngắn hạn) — 3x và 5x vẫn trong dải 3-6x của thầy
+    "1d":  ["1d", "3d", "1w"],
 }
 
 # ══════════════════════════════════════════════════════════════════════════════
