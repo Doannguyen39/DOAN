@@ -858,7 +858,66 @@ def k23_mot_coin(bars):
             "ly_do": ly, "ky": ky, "thu_tu": K23_NHOM[ky][0], "mau": K23_NHOM[ky][1],
             "f05": f05, "f618": f618, "f70": f70, "vao": bool(cv.get("vao"))}
 
-def _scan_exchange_k23(pairs, fetch_fn, exchange_name, wl, workers):
+# ═══════════════════════════════════════════════════════════════════════════════
+# ⚡ QUÁN TÍNH M5 (Kevin 30/12) — thay bảng 📐 Mô hình K23 cũ. Chỉ LIỆT KÊ, không chấm điểm.
+# ═══════════════════════════════════════════════════════════════════════════════
+# "quét token đang có quán tính trên m5 hoàn thành tạo thành quán tính mới… m15 mình tự soi bằng mắt"
+#   quán tính = một CỤM nến RSI đóng ≥ 75 (có ≥ 2 nến ≥ 70). RSI rời vùng ≥ 2 nến rồi vào lại = cụm MỚI (Kevin khoanh MAGMA M5 27/12
+#               10:00 và 11:00: hai đường chưa cắt nhau vẫn là hai lần) — "2 nến rời vùng" là số mình đặt
+#   chuỗi     = cụm trước → nghỉ, RSI không thủng 40 (b42 0:06:28), giá hồi không quá 0.7 cú A → giá qua đỉnh cũ VÀ ra cụm mới (b4 0:42:56 → 0:44:44)
+#   cú A      = đo trên THÂN NẾN (Kevin 30/12): từ đáy nhịp nghỉ tới đỉnh của cụm · hồi tới 0.5 còn mạnh, quá 0.7 thì không hiện (b10 2:40:36)
+QT_KHUNG, QT_ROI, QT_THUNG, QT_LUI = "5m", 2, 40.0, 45     # QT_LUI: cụm đầu tìm chân cú A lùi tối đa một WMA45
+
+def _qt_cum(r):
+    """Các cụm quán tính trên dãy RSI: [(nến đầu, nến cuối ≥ 75)], cũ → mới."""
+    ra = []
+    for i, v in enumerate(r):
+        if v is None or v < K23.QT_T:
+            continue
+        if ra and i - ra[-1][1] <= QT_ROI:
+            ra[-1][1] = i
+        else:
+            ra.append([i, i])
+    return [(a, z) for a, z in ra if sum(v is not None and v >= K23.CHAM_T for v in r[max(0, a - 1):z + 2]) >= 2]
+
+def quan_tinh_mot_coin(bars):
+    """Coin vừa ra quán tính MỚI sau khi hoàn thành quán tính cũ, sóng còn hiệu lực → dict để bày. Không thì None."""
+    if not bars or len(bars) < 120:
+        return None
+    b = bars[:-1]                                      # chỉ nến ĐÓNG (b4 0:37:03)
+    r = K23D.rsi([x[4] for x in b], 14)
+    cum = _qt_cum(r)
+    if len(cum) < 2:
+        return None
+    cao, thap = [max(x[1], x[4]) for x in b], [min(x[1], x[4]) for x in b]
+    a = []                                             # mỗi cụm: chân cú A, đỉnh cú A
+    for k, (i, z) in enumerate(cum):
+        dinh = max(cao[i:z + 2])
+        a.append((min(thap[max(cum[k - 1][1] if k else 0, i - QT_LUI):i + 1]), dinh))
+    def hoi(k, den):                                   # sau cụm k tới nến `den`: giá hồi mấy phần cú A; None = lực đã hỏng
+        i = cum[k][1]
+        if min(r[i:den + 1]) < QT_THUNG or a[k][1] <= a[k][0]:
+            return None
+        h = (a[k][1] - min(thap[i + 1:den + 1], default=a[k][1])) / (a[k][1] - a[k][0])      # chưa có nến nghỉ = chưa hồi
+        return h if h <= 0.7 else None
+    noi = lambda k: a[k][1] > a[k - 1][1] and hoi(k - 1, cum[k][0]) is not None      # cụm k nối tiếp được cụm k − 1
+    m = len(cum) - 1
+    h = hoi(m, len(b) - 1)
+    if h is None or not noi(m):
+        return None
+    lan = 2
+    while m - lan + 1 > 0 and noi(m - lan + 1):
+        lan += 1
+    tuoi = len(b) - 1 - cum[m][1]
+    b15 = K23D.gop_nen(bars, 3)[:-1]                   # M15 gộp từ M5, bỏ nến đang chạy
+    tu = b[cum[m - lan + 1][0]][0]
+    r15 = [v for v, x in zip(K23D.rsi([x[4] for x in b15], 14), b15) if v is not None and x[0] + 900000 > tu]
+    return {"gia": b[-1][4], "gd": 2 if tuoi < QT_ROI else 3, "lan": lan, "hoi": round(h * 100), "tuoi": tuoi,
+            "rsi_moi": round(max(r[cum[m][0]:cum[m][1] + 1])),
+            "a_moi": (a[m][1] / a[m][0] - 1) * 100,
+            "m15": bool(_qt_cum(r15)), "rsi15": round(r15[-1]) if r15 else None}
+
+def _scan_exchange_qt(pairs, fetch_fn, exchange_name, wl, workers):
     out = []
     if not pairs:
         return out
@@ -867,7 +926,7 @@ def _scan_exchange_k23(pairs, fetch_fn, exchange_name, wl, workers):
         for fut in as_completed(fut_map):
             sym = fut_map[fut]
             try:
-                res = k23_mot_coin(fut.result())
+                res = quan_tinh_mot_coin(fut.result())
             except Exception:
                 continue
             if res:
@@ -875,29 +934,18 @@ def _scan_exchange_k23(pairs, fetch_fn, exchange_name, wl, workers):
                 out.append(res)
     return out
 
-# khung -> (interval MEXC spot, interval Gate spot, số nến gộp). H8 · H12 hai sàn spot không có sẵn
-# → gộp từ 4H (11/10, Kevin chốt khung cú A 4H · 8H · 12H · 1D).
-# (interval MEXC, interval Gate, interval Binance, số nến gộp). H8/H12/H2 gộp từ khung gốc.
-# 13/12: thêm M5 + H2 — bộ khung bot 08/12 (mô hình M30·H1·H2, vào M5·M15, cho phép H4·H8).
-K23_KHUNG = {"M5": ("5m", "5m", "5m", 1), "M15": ("15m", "15m", "15m", 1), "M30": ("30m", "30m", "30m", 1),
-             "H1": ("60m", "1h", "1h", 1), "H2": ("60m", "1h", "1h", 2), "H4": ("4h", "4h", "4h", 1),
-             "H8": ("4h", "4h", "4h", 2), "H12": ("4h", "4h", "4h", 3), "D": ("1d", "1d", "1d", 1)}
-
 @st.cache_data(ttl=300)
-def scan_k23(rank_start=100, rank_end=600, khung="H4", scan_mexc=True, scan_gate=True,
-             scan_binance=False, watchlist=()):
-    """LIỆT KÊ coin CÓ MÔ HÌNH K23 (cong_vao co=True) trên MEXC + Gate + Binance. Không chấm điểm."""
+def scan_quan_tinh(rank_start=0, rank_end=500, scan_mexc=True, scan_gate=True, scan_binance=False, watchlist=()):
+    """LIỆT KÊ coin vừa ra quán tính mới trên M5. Xếp theo quán tính mới nhất, không chấm điểm."""
     if K23 is None:
         return [], f"Thiếu 4 file k23 trong repo: {K23_LOI}"
     results, any_pairs = [], False
     wl = set(s.strip().upper().replace("_", "") for s in watchlist if s.strip())
-    itv_m, itv_g, itv_b, gop = K23_KHUNG[khung]
-    lim = min(1000, K23_SO_NEN * gop + gop)      # 1000 = trần số nến một lần gọi của cả hai sàn
     tradfi = get_tradfi_symbols()
-    for bat, lay_pairs, lay_vol, fetch, ten, workers in (
-            (scan_mexc, get_mexc_usdt_pairs, get_mexc_volumes, lambda s: _bars_gop(_bars_mexc, s, itv_m, gop, lim), "MEXC", WORKERS_MEXC),
-            (scan_gate, get_gate_usdt_pairs, get_gate_volumes, lambda s: _bars_gop(_bars_gate, s, itv_g, gop, lim), "Gate", WORKERS_GATE),
-            (scan_binance, get_binance_usdt_pairs, get_binance_volumes, lambda s: _bars_gop(_bars_binance, s, itv_b, gop, lim), "Binance", WORKERS_BINANCE)):
+    for bat, lay_pairs, lay_vol, bars, ten, workers in (
+            (scan_mexc, get_mexc_usdt_pairs, get_mexc_volumes, _bars_mexc, "MEXC", WORKERS_MEXC),
+            (scan_gate, get_gate_usdt_pairs, get_gate_volumes, _bars_gate, "Gate", WORKERS_GATE),
+            (scan_binance, get_binance_usdt_pairs, get_binance_volumes, _bars_binance, "Binance", WORKERS_BINANCE)):
         if not bat:
             continue
         pairs = lay_pairs()
@@ -910,12 +958,11 @@ def scan_k23(rank_start=100, rank_end=600, khung="H4", scan_mexc=True, scan_gate
         rest = [x for x in pairs if not _wl_hit(x, wl)]
         if vols:
             rest.sort(key=lambda s: vols.get(s, 0.0), reverse=True)
-        results += _scan_exchange_k23(wl_p + rest[rank_start:rank_end], fetch, ten, wl, workers)
+        results += _scan_exchange_qt(wl_p + rest[rank_start:rank_end], lambda s: bars(s, QT_KHUNG), ten, wl, workers)
     if not any_pairs:
         return [], "Không lấy được danh sách pairs từ sàn nào (kiểm tra mạng/API)."
     results = _gop_san(results)   # MEXC quét trước nên dòng MEXC được giữ, Gate ghi vào "san_kia"
-    # xếp theo TRẠNG THÁI (🟢 → ⏳ → 🔵 → ❌), trong nhóm: cung đóng gần nhất lên trước — không phải điểm
-    results.sort(key=lambda x: (not x["watched"], x["thu_tu"], x["tuoi"]))
+    results.sort(key=lambda x: (not x["watched"], x["tuoi"]))
     return results, None          # trả ĐỦ — đếm trạng thái trên toàn bộ, chỉ cắt lúc HIỆN
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -1345,7 +1392,7 @@ def score_token(data):
 st.markdown("""
 <div class="main-header">
     <p class="main-title">💎 Gem Hunter</p>
-    <p style="color:#8b949e;font-size:0.9rem;margin-top:8px;">Mô hình K23 · Top 100 Binance · Narrative Scanner · Câu Râu · Range Bot · Dữ liệu realtime</p>
+    <p style="color:#8b949e;font-size:0.9rem;margin-top:8px;">Quán tính M5 · Top 100 Binance · Narrative Scanner · Câu Râu · Range Bot · Dữ liệu realtime</p>
 </div>
 """, unsafe_allow_html=True)
 
@@ -1447,7 +1494,7 @@ if search_btn and query:
 
 # ─── TABS ─────────────────────────────────────────────────────────────────────
 st.markdown("<br><hr style='border-color:#21262d;'><br>", unsafe_allow_html=True)
-tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs(["🔥 Trending", "💎 Micro-cap <$5M", "🔍 Narrative Scanner", "🎣 Câu Râu", "📐 Mô hình K23", "🚀 Top 100"])
+tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs(["🔥 Trending", "💎 Micro-cap <$5M", "🔍 Narrative Scanner", "🎣 Câu Râu", "⚡ Quán tính M5", "🚀 Top 100"])
 
 with tab1:
     trending=get_trending()
@@ -1711,7 +1758,7 @@ def _fp(v):
     return f"{v:.4g}" if v < 0.01 else f"{v:.6g}"
 
 with tab5:
-    # ── điều khiển DÙNG CHUNG cho hai khối ──
+    # ── điều khiển DÙNG CHUNG cho ba khối ──
     ce1, ce2, ce3, ce4 = st.columns([1, 1, 1, 3])
     with ce1:
         tp_mexc = st.checkbox("MEXC", value=True, key="k23_mexc")
@@ -1723,6 +1770,60 @@ with tab5:
         tp_wl_raw = st.text_input("📌 Token ưu tiên (luôn scan — cách nhau dấu phẩy)",
                                   placeholder="VD: GRAMUSDT, UNI_USDT", key="k23_watchlist")
     tp_watchlist = tuple(s.strip().upper() for s in tp_wl_raw.split(",") if s.strip())
+
+    # ════════════════ ⚡ QUÁN TÍNH M5 (Kevin 30/12) — thay bảng 📐 Mô hình K23 ════════════════
+    st.markdown("""
+    <div style="background:#161b22;border:1px solid #3fb950;border-radius:10px;padding:14px 18px;margin:8px 0 16px;">
+        <div style="font-weight:600;color:#e6edf3;">⚡ Quán tính M5 — hoàn thành quán tính cũ, vừa ra quán tính mới</div>
+        <div style="color:#8b949e;font-size:0.82rem;margin-top:4px;">
+            M5 có quán tính (RSI đóng ≥ 75) → nghỉ, RSI không thủng 40 → giá qua đỉnh cũ <b>và RSI ra quán tính mới</b>.
+            Giá hồi đo fibo trên thân nến: tới 0.5 còn mạnh · quá 0.7 thì không hiện. Chỉ tính nến đã đóng.
+            Lực mua khung nhỏ còn thì quán tính lan lên khung lớn. <b>Máy chỉ báo có quán tính, vào lệnh và SL Kevin tự canh.</b>
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+    qt_band = st.slider("Dải hạng volume", 0, 1500, (0, 500), 50, key="qt_band")
+    qb1, qb2 = st.columns([1, 3])
+    with qb1:
+        qt_btn = st.button("⚡ Quét quán tính", use_container_width=True, key="qt_scan_btn")
+    with qb2:
+        st.markdown(f'<div style="color:#8b949e;font-size:0.82rem;padding-top:10px;">⏱ {K23_SO_NEN} nến M5 / con · khoảng 1–2 phút · Chỉ chạy khi bấm</div>', unsafe_allow_html=True)
+
+    if not (tp_mexc or tp_gate or tp_binance):
+        st.warning("⚠️ Chọn ít nhất 1 sàn để quét.")
+    elif qt_btn:
+        scan_quan_tinh.clear()
+        with st.spinner(f"⚡ Đang quét quán tính M5 · hạng {qt_band[0]}–{qt_band[1]}..."):
+            st.session_state["qt_results"], st.session_state["qt_err"] = scan_quan_tinh(
+                rank_start=qt_band[0], rank_end=qt_band[1], scan_mexc=tp_mexc, scan_gate=tp_gate,
+                scan_binance=tp_binance, watchlist=tp_watchlist)
+
+    if "qt_results" in st.session_state:
+        q_res, q_err = st.session_state["qt_results"], st.session_state["qt_err"]
+        QT_GD = {2: ("⚡ Đang có quán tính", "RSI M5 đang trong vùng", "#3fb950"), 3: ("⏳ Đang nghỉ", "vừa ra quán tính, đang điều chỉnh", "#d29922")}
+        if q_err:
+            st.error(f"Lỗi: {q_err}")
+        elif not q_res:
+            st.info("Lúc này không coin nào vừa ra quán tính mới trên M5. Mở rộng dải hạng hoặc quét lại sau.")
+        else:
+            for col, (g, (ten, mo_ta, mau)) in zip(st.columns(2), QT_GD.items()):
+                col.markdown(f'<div class="card"><div style="font-size:2rem;font-weight:700;color:{mau}">{sum(r["gd"] == g for r in q_res)}</div><div style="color:#8b949e;font-size:0.75rem;margin-top:4px;">{ten} — {mo_ta}</div></div>', unsafe_allow_html=True)
+            st.markdown(f'<div style="color:#8b949e;font-size:0.82rem;margin:10px 0;">{len(q_res)} coin · quán tính mới nhất lên trước</div>', unsafe_allow_html=True)
+            WQ = [1.0, 1.6, 1.7, 1.1, 1.2, 1.0, 1.0, 1.2]
+            for col, h in zip(st.columns(WQ), ["Sàn", "Coin", "M5 đang", "M15 có quán tính", "Cú A mới", "Giá hồi", "Lần liên tiếp", "Quán tính cách đây"]):
+                col.markdown(f'<div style="color:#8b949e;font-size:0.72rem;text-transform:uppercase;padding-bottom:8px;">{h}</div>', unsafe_allow_html=True)
+            for it in q_res[:150]:
+                cols = st.columns(WQ)
+                ex = it["exchange"] + (f" · {it['san_kia']}" if it.get("san_kia") else "")
+                ten, _, mau = QT_GD[it["gd"]]
+                cols[0].markdown(f'<div style="padding-top:8px;"><span class="badge badge-{it["exchange"].lower()}">{ex}</span></div>', unsafe_allow_html=True)
+                cols[1].markdown(f'<div style="padding-top:8px;font-weight:600;color:#58a6ff;">{"📌 " if it["watched"] else ""}{it["symbol"]}<br><span style="color:#8b949e;font-weight:400;font-size:0.8rem;">{_fp(it["gia"])}</span></div>', unsafe_allow_html=True)
+                cols[2].markdown(f'<div style="padding-top:8px;font-size:0.85rem;font-weight:600;color:{mau};">{ten}</div>', unsafe_allow_html=True)
+                cols[3].markdown(f'<div style="padding-top:8px;font-size:0.85rem;color:{"#3fb950" if it["m15"] else "#8b949e"};">{"✓ có" if it["m15"] else "chưa"}<br><span style="color:#8b949e;font-size:0.8rem;">RSI {it["rsi15"]}</span></div>', unsafe_allow_html=True)
+                cols[4].markdown(f'<div style="padding-top:8px;font-size:0.8rem;">+{it["a_moi"]:.1f}%<br><span style="color:#8b949e;">RSI {it["rsi_moi"]}</span></div>', unsafe_allow_html=True)
+                cols[5].markdown(f'<div style="padding-top:8px;font-size:0.85rem;color:{"#3fb950" if it["hoi"] <= 50 else "#d29922"};">{"—" if it["gd"] == 2 else str(it["hoi"]) + "%"}</div>', unsafe_allow_html=True)
+                cols[6].markdown(f'<div style="padding-top:8px;font-size:0.85rem;">{it["lan"]}</div>', unsafe_allow_html=True)
+                cols[7].markdown(f'<div style="padding-top:8px;font-size:0.85rem;color:#a371f7;">{it["tuoi"] * 5} phút</div>', unsafe_allow_html=True)
 
     # ════════════════ 🌊 SÓNG 2 — LỰC MUA TẠM NGHỈ (Kevin chốt 11/10) ════════════════
     st.markdown("""
@@ -1881,97 +1982,6 @@ with tab5:
                 cols[7].markdown(f'<div style="padding-top:8px;font-size:0.8rem;">{"✅" if it["nho_giam"] else "—"}<br><span style="color:#8b949e;">RSI {it["rsi_nho"]}</span></div>', unsafe_allow_html=True)
                 cols[8].markdown(f'<div style="padding-top:8px;font-size:0.8rem;">{it["cach"]}%</div>', unsafe_allow_html=True)
             st.markdown('<div class="warning">⚠️ Chỉ bày, không phải lệnh. 🔴 FAIL ở đỉnh = thoát long và không mua mới tại đó. Muốn BÁN vẫn phải có mô hình ∩ ở khung nhỏ đóng C (quy luật 1) · SL trên đỉnh KC · 0.5–1% tài khoản. RSI các lần test vẫn ≥ 80 (còn quán tính) thì đỉnh có thể bị phá — đừng bán ngược quán tính (né 4, b13).</div>', unsafe_allow_html=True)
-
-    # ════════════════ 📐 MÔ HÌNH K23 — bảng cũ (cùng cổng cong_vao với bot RSI) ════════════════
-    st.markdown("<br>", unsafe_allow_html=True)
-    st.markdown("""
-    <div style="background:#161b22;border:1px solid #21262d;border-radius:10px;padding:14px 18px;margin-bottom:16px;">
-        <div style="font-weight:600;color:#e6edf3;">📐 Mô hình K23 — cùng cổng với bot RSI</div>
-        <div style="color:#8b949e;font-size:0.82rem;margin-top:4px;">
-            Liệt kê coin <b>CÓ MÔ HÌNH</b> theo luật thầy Alden: vòng cung = đúng 2 lần EMA9 cắt WMA45 · X ≥ 28 nến · Y ≥ 24 điểm RSI
-            (engine <b>21/11</b> — cùng bản bot Telegram đang chạy; thước thầy 01/12 bot chưa chuyển).
-            Trạng thái lấy nguyên câu của bot: 🟢 trong vùng vào · ⏳ chờ về vùng · 🔵 sóng mới · ⛔ cung sóng / cú A không quán tính / hết hiệu lực · ❌ hỏng.
-            MEXC + Gate + Binance · nến ĐÓNG · bỏ cổ phiếu/ETF/vàng/bạc token hoá · một coin một dòng · không chấm điểm · Cache 5 phút.
-        </div>
-    </div>
-    """, unsafe_allow_html=True)
-
-    cf1, cf2, cf3 = st.columns([1.3, 1.5, 1.2])
-    with cf1:
-        k23_khung = st.selectbox("Khung có mô hình", list(K23_KHUNG), index=5, key="k23_khung",
-            help="Khung đi săn mô hình. Vào lệnh ở khung nhỏ hơn (bóc dần, b27). H2 · H8 · H12 gộp từ khung gốc.")
-    with cf2:
-        k23_chieu = st.radio("Chiều", ["Cả hai", "∪ TĂNG", "∩ GIẢM"], index=0, horizontal=True, key="k23_chieu")
-    with cf3:
-        k23_hien_het = st.checkbox("Hiện cả 🔵 sóng mới · ❌ hỏng", value=False, key="k23_hien_het",
-                                   help="Mặc định chỉ hiện 🟢 trong vùng và ⏳ chờ vùng — số đếm ở trên vẫn tính đủ.")
-    k23_band = st.slider("Dải hạng volume (né top)", 0, 1500, (100, 600), 50, key="k23_band",
-                         help="Bỏ N coin top → quét dải lowcap (giống Câu Râu).")
-
-    cb1, cb2 = st.columns([1, 3])
-    with cb1:
-        k23_btn = st.button("📐 Quét mô hình", use_container_width=True, key="k23_scan_btn")
-    with cb2:
-        st.markdown(f'<div style="color:#8b949e;font-size:0.82rem;padding-top:10px;">⏱ {K23_SO_NEN} nến/con · ~40-80s · Cache 5 phút · Chỉ chạy khi bấm</div>', unsafe_allow_html=True)
-
-    if k23_btn and (tp_mexc or tp_gate or tp_binance):
-        scan_k23.clear()
-        with st.spinner(f"📐 Đang dò vòng cung · {k23_khung} · hạng {k23_band[0]}–{k23_band[1]}..."):
-            k_res, k_err = scan_k23(rank_start=k23_band[0], rank_end=k23_band[1], khung=k23_khung,
-                                    scan_mexc=tp_mexc, scan_gate=tp_gate, scan_binance=tp_binance,
-                                    watchlist=tp_watchlist)
-        st.session_state["k23_results"], st.session_state["k23_err"] = k_res, k_err
-        st.session_state["k23_loaded"] = True
-
-    if not tp_mexc and not tp_gate and not tp_binance:
-        st.warning("⚠️ Chọn ít nhất 1 sàn để quét.")
-    elif not st.session_state.get("k23_loaded"):
-        st.info("Bấm **Quét mô hình** để liệt kê coin có vòng cung K23. (Chỉ chạy khi bấm.)")
-    else:
-        k_res = st.session_state.get("k23_results", [])
-        k_err = st.session_state.get("k23_err")
-        if k23_chieu != "Cả hai":
-            k_res = [r for r in k_res if r["chieu"] == (1 if k23_chieu.startswith("∪") else -1)]
-        if k_err:
-            st.error(f"Lỗi: {k_err}")
-        elif not k_res:
-            st.info("Không coin nào có mô hình ở khung này. Đổi khung hoặc mở rộng dải hạng rồi quét lại.")
-        else:
-            dem = {k: sum(1 for r in k_res if r["ky"] == k) for k in ("🟢", "⏳", "🔵")}
-            dem["❌"] = sum(1 for r in k_res if r["ky"] in ("❌", "⛔"))
-            mm = st.columns(4)
-            for col, (k, ten, mau) in zip(mm, [("🟢", "TRONG VÙNG VÀO", "#3fb950"), ("⏳", "CHỜ VỀ VÙNG", "#d29922"),
-                                               ("🔵", "SÓNG MỚI", "#58a6ff"), ("❌", "HỎNG", "#f85149")]):
-                col.markdown(f'<div class="card"><div style="font-size:2rem;font-weight:700;color:{mau}">{dem[k]}</div><div style="color:#8b949e;font-size:0.75rem;margin-top:4px;">{k} {ten}</div></div>', unsafe_allow_html=True)
-            st.markdown("<br>", unsafe_allow_html=True)
-            k_hien = k_res if k23_hien_het else [r for r in k_res if r["ky"] in ("🟢", "⏳")]
-            K23_HIEN = 150   # số dòng vẽ ra (Streamlit vẽ từng dòng chậm) — số MÌNH ĐẶT, không phải luật
-            st.markdown(f'<div style="color:#8b949e;font-size:0.82rem;margin-bottom:10px;">{len(k_res)} coin có mô hình'
-                        + ('' if k23_hien_het else f' · đang hiện {len(k_hien)} coin 🟢/⏳ (bật "Hiện cả 🔵 · ❌" để xem hết)')
-                        + (f' · hiện {K23_HIEN} dòng đầu' if len(k_hien) > K23_HIEN else '')
-                        + ' · xếp theo trạng thái, trong nhóm cung đóng gần nhất lên trước</div>', unsafe_allow_html=True)
-
-            hc = st.columns([0.9, 1.6, 1.1, 1.1, 1.2, 2.0, 3.4])
-            for col, h in zip(hc, ["Sàn", "Symbol", "Giá", "Cung", "Đóng cách", "Vùng hồi ≤ 0.5 · 0.7 = hết hiệu lực", "Bot nói"]):
-                col.markdown(f'<div style="color:#8b949e;font-size:0.72rem;text-transform:uppercase;padding-bottom:8px;">{h}</div>', unsafe_allow_html=True)
-
-            _fpk = _fp
-
-            for it in k_hien[:K23_HIEN]:
-                cols = st.columns([0.9, 1.6, 1.1, 1.1, 1.2, 2.0, 3.4])
-                ex = it["exchange"] + (f" · {it['san_kia']}" if it.get("san_kia") else "")
-                cols[0].markdown(f'<div style="padding-top:8px;"><span class="badge {"badge-mexc" if it["exchange"] == "MEXC" else "badge-gate"}">{ex}</span></div>', unsafe_allow_html=True)
-                cols[1].markdown(f'<div style="padding-top:8px;font-weight:600;color:#58a6ff;">{"📌 " if it["watched"] else ""}{it["symbol"]}</div>', unsafe_allow_html=True)
-                cols[2].markdown(f'<div style="padding-top:8px;font-size:0.85rem;">{_fpk(it["current_price"])}</div>', unsafe_allow_html=True)
-                _ch = '<span style="color:#3fb950;">∪ TĂNG</span>' if it["chieu"] == 1 else '<span style="color:#f85149;">∩ GIẢM</span>'
-                cols[3].markdown(f'<div style="padding-top:8px;font-size:0.8rem;">{_ch}<br><span style="color:#8b949e;">X{it["x"]} · Y{it["y"]}</span></div>', unsafe_allow_html=True)
-                cols[4].markdown(f'<div style="padding-top:8px;font-size:0.8rem;color:#a371f7;">{it["tuoi"]} nến</div>', unsafe_allow_html=True)
-                _vung = (f'{_fpk(it["f05"])} → {_fpk(it["f618"])}<br><span style="color:#f85149;">0.7 hết hiệu lực {_fpk(it["f70"])}</span>'
-                         if it["f05"] is not None else '<span style="color:#8b949e;">—</span>')
-                cols[5].markdown(f'<div style="padding-top:8px;font-size:0.8rem;">{_vung}</div>', unsafe_allow_html=True)
-                cols[6].markdown(f'<div style="padding-top:8px;font-size:0.78rem;color:{it["mau"]};">{it["ly_do"]}</div>', unsafe_allow_html=True)
-
-            st.markdown('<div class="warning">⚠️ Đây là danh sách coin CÓ MÔ HÌNH — KHÔNG phải lệnh. Hướng + target ở khung có mô hình; vào lệnh ở khung nhỏ hơn (TH① phá cụm · TH② cấu trúc · TH③ retest), SL cấu trúc khung nhỏ, 1% tài khoản. Bot nói "hết đẹp" thì hạ kỳ vọng, mắt Kevin quyết.</div>', unsafe_allow_html=True)
 
 st.markdown('<br><div style="text-align:center;color:#484f58;font-size:0.78rem;padding:16px 0;">💎 Gem Hunter · CoinGecko + CoinMarketCap + MEXC + Gate.io · Research only</div>', unsafe_allow_html=True)
 
